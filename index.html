@@ -1,19 +1,29 @@
-<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DomPilot</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="180.png"><meta name="theme-color" content="#f5f6ef"><style>
-*{box-sizing:border-box}body{margin:auto;max-width:510px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 32px);background:#f5f6ef;color:#143a32;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-header,.row{display:flex;align-items:center;gap:10px}header{font-weight:750;font-size:21px;letter-spacing:-.7px;margin-bottom:20px}header img{border-radius:11px}header button{margin-left:auto}button,input,textarea,.link{font:inherit;border:0;border-radius:16px;min-height:46px;color:inherit;padding:11px 14px;background:white;cursor:pointer;font-weight:550;touch-action:manipulation}button:active{transform:scale(.97)}.small{font-size:14px;background:#e4ebdf}.hero{background:radial-gradient(ellipse at 50% 45%,#246854,#103f35 66%);border-radius:30px;padding:18px;text-align:center;color:#fff}
-.lang{display:flex;justify-content:center;gap:4px}.lang button{background:transparent;color:#c5dcd2;font-size:14px;min-width:50px}.lang [aria-pressed=true]{background:#ffffff21;color:white}.orb{background:#ceff97;border-radius:50%;width:108px;height:108px;box-shadow:0 0 0 13px #ceff9714,0 0 0 28px #ceff970b;margin:26px auto 22px;display:grid;place-items:center}.listen{animation:pulse 1s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 24px #ceff9733,0 0 0 46px #ceff9711}}
-h1{font-size:23px;margin:6px 0;letter-spacing:-.6px}#msg{color:#d3e6dc;font-size:15px;margin-bottom:17px}input{min-width:0;flex:1;background:#ffffff16;color:white;font-weight:400}input::placeholder{color:#d3e6dc}.send,.link{background:#ceff97;color:#163f36}.send{font-size:22px;padding:6px 17px}
-h2{font-size:19px;letter-spacing:-.4px;margin:21px 0 10px}.panel{background:white;border-radius:22px;padding:14px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.grid button{background:#eff3ea;font-size:15px}.grid button:first-child{background:#164f42;color:white}.row b{flex:1}.panel .row{margin-bottom:10px}footer{margin-top:12px}footer button{flex:1;font-size:15px}dialog{border:none;border-radius:25px;padding:20px;color:inherit;width:min(94%,450px);max-height:88dvh}dialog::backdrop{background:#082c26aa}dialog h2{margin:0}dialog a{color:#19604f}li{margin:10px 0}ol{padding-left:22px}.link{display:block;text-align:center;text-decoration:none;margin-top:12px}textarea{width:100%;background:#eef3ec;min-height:140px;font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}#paper{display:none}
-@media print{body>*{display:none!important}#paper{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere}dialog::backdrop{display:none}}
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png"><title>DomPilot</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#f5f6ef">
+<style>
+:root{color-scheme:light dark;--bg:#f5f6ef;--ink:#103e34;--ring:#dcebd7;--live:#f4d6c9}
+@media(prefers-color-scheme:dark){:root{--bg:#0b211d;--ink:#f3fff2;--ring:#306f5b;--live:#e78d76}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;text-align:center;font:22px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:clamp(28px,6vh,60px)}
+h1{font-size:clamp(32px,8vw,42px);line-height:1.15;letter-spacing:-1px;margin:0}
+button{color:white;background:#104c3e;border:0;border-radius:50%;width:min(65vw,37vh,275px);aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:8px;font-family:inherit;font-weight:bold;font-size:26px;box-shadow:0 0 0 13px var(--ring),0 8px 34px #143d3422;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button>*{pointer-events:none}svg{width:clamp(62px,22vw,96px);color:#d2ffab}
+button.live{background:#9e291c;box-shadow:0 0 0 14px var(--live)}button.live svg{color:white}
+p{margin:0;max-width:330px;min-height:3em;font-weight:500;overflow-wrap:anywhere}
+input{font:inherit;width:100%;max-width:330px;padding:12px;border:2px solid #104c3e;border-radius:12px}
 </style>
-<header><img src="180.png" width="38" alt="">DomPilot<button class="small" id="help">Jak zacząć?</button></header>
-<section class="hero"><div class="lang"><button id="pl" aria-pressed="true">PL</button><button id="en" aria-pressed="false">EN</button></div>
-<button class="orb" id="mic" aria-label="Mów"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#154438" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg></button>
-<h1 id="title">Dotknij i powiedz</h1><div id="msg" role="status">„Włącz telewizor” lub „Która godzina?”</div>
-<form class="row"><input id="text" placeholder="Wpisz polecenie…" aria-label="Polecenie" required><button class="send" aria-label="Wykonaj">↑</button></form></section>
-<h2>Salon</h2><section class="panel"><div class="row"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 21h10"/></svg><b>Sony BRAVIA</b><button id="setup" class="small">Połączenie</button></div>
-<div class="grid"><button data-c="on">Włącz</button><button data-c="off">Wyłącz</button><button data-c="down">− Ciszej</button><button data-c="up">+ Głośniej</button><button data-c="mute">Wycisz</button><button data-c="unmute">Przywróć głos</button></div></section>
-<footer class="row"><button data-c="print">Drukuj notatkę</button><button data-c="light">Oświetlenie</button></footer>
-<dialog id="modal"><div class="row"><b id="heading"></b><button class="small" id="close" aria-label="Zamknij">✕</button></div><div id="inside"></div></dialog><div id="paper"></div>
-<script src="commands.js"></script><script src="app.js"></script></html>
+<main>
+<h1 id="title">Przytrzymaj<br>i mów</h1>
+<button id="mic" aria-label="Przytrzymaj i mów"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg><span>Mów</span></button>
+<p id="msg" role="status">Na przykład „Włącz telewizor<br>i ustaw kanał piąty”.</p>
+<input id="text" hidden placeholder="Powiedz lub wpisz polecenie" aria-label="Polecenie" enterkeyhint="send">
+</main>
+<script src="content.js"></script><script src="commands.js"></script><script src="app.js"></script>
+</html>

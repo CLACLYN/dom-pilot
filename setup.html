@@ -1,0 +1,20 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DomPilot • konfiguracja</title>
+<style>body{color-scheme:light dark;margin:24px auto;max-width:540px;padding:0 18px;font:18px/1.45 system-ui;color:CanvasText;background:Canvas}a,button{display:block;font:inherit;background:#14533e;color:white;border:0;text-align:center;border-radius:14px;padding:14px;margin:12px 0}pre{max-height:240px;overflow:auto}h1{font-size:30px}</style>
+<h1>Przygotuj pilot dla bliskich</h1>
+<p>1. Włącz Sony BRAVIA pilotem. Połącz iPhone i TV z tą samą zaufaną siecią. Sprawdź adres IPv4 TV. Poszukaj w ustawieniach sieci opcji sterowania IP z osobnym kluczem PSK i zdalnego uruchamiania. Te opcje zależą od modelu.</p>
+<p>2. Zainstaluj Scriptable i skopiuj kod pilota.</p>
+<a href="https://apps.apple.com/app/id1405459188">Pobierz Scriptable</a>
+<button id="copy" disabled>Kopiuj kod pilota</button><details><summary>Pokaż kod</summary><pre></pre></details>
+<p>3. W Scriptable wybierz +, wklej kod, nazwij skrypt dokładnie DomPilot i uruchom. Zezwól na dostęp do sieci lokalnej. Adres i PSK wpisz tylko w Scriptable. Nie używaj hasła Wi-Fi. Dane zostaną zapisane w pęku kluczy po odpowiedzi TV. Sterowanie używa lokalnego HTTP. Korzystaj tylko w zaufanej sieci domowej.</p>
+<a href="scriptable:///run/DomPilot?cmd=setup">Ustaw lub usuń połączenie</a>
+<a href="scriptable:///run/DomPilot?cmd=status">Sprawdź stan telewizora</a>
+<p>4. Otwórz pilot poniżej. Dopiero tam wybierz w Safari Udostępnij → Do ekranu początkowego. Przytrzymaj mikrofon i powiedz „Która godzina?”. Zezwól na mikrofon. Rozpoznawanie może korzystać z usług dostawcy przeglądarki. Jeśli jest niedostępne, użyj dyktowania na klawiaturze.</p>
+<p>5. Sprawdź „Włącz telewizor i ustaw kanał piąty”. Potwierdź w Scriptable. Kanały dotyczą tunera telewizora, nie osobnego dekodera HDMI. Wybudzanie wymaga zgodnego modelu.</p>
+<a href="./">Otwórz pilot</a>
+<script>
+const b=document.querySelector('button')
+fetch('./DomPilot.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(t=>{
+ document.querySelector('pre').textContent=t;b.disabled=false
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='Skopiowano'}catch{b.textContent='Skopiuj ręcznie z sekcji Pokaż kod'}}
+}).catch(()=>b.textContent='Połącz się z internetem i odśwież')
+</script></html>

@@ -1,10 +1,11 @@
 # DomPilot
 
-Polski pilot na iPhone’a z komendami po polsku i angielsku. Otwórz [DomPilot](https://claclyn.github.io/dom-pilot/) w Safari i wybierz Udostępnij → Do ekranu początkowego. Stuknij „Jak zacząć?”.
+[Otwórz pilot](https://claclyn.github.io/dom-pilot/) · [Jednorazowa konfiguracja na iPhonie](https://claclyn.github.io/dom-pilot/setup.html)
 
-- Wypróbuj „Która godzina?” i „What time is it?”. Gdy rozpoznawanie głosu w przeglądarce jest niedostępne, użyj dyktowania na klawiaturze. Dostawca systemu lub przeglądarki może przetwarzać mowę online. Dopasowanie komend odbywa się lokalnie, bez API ChatGPT.
-- Sony BRAVIA wymaga zgodnego modelu z JSON-RPC i PSK. Wejdź w Połączenie i zainstaluj skrypt DomPilot w Scriptable. Przy pierwszym połączeniu włącz telewizor pilotem. Sekret wprowadzaj wyłącznie w Scriptable. Skrypt zapisuje połączenie w Keychain, bez wysyłania ustawień na GitHub. Używa lokalnego HTTP, więc korzystaj tylko w zaufanej sieci. Nie przekierowuj portów. Zmiana adresu telewizora wymaga ponownego ustawienia. Włączanie ze stanu czuwania zależy od funkcji zdalnego startu. Po komendzie potwierdź wykonanie na telefonie.
-- Drukuj notatkę otwiera okno systemowe. Wymaga drukarki AirPrint. Oświetlenie oczekuje na ustalenie typu sterownika.
-- Strona działa na GitHub Pages. Komendy nie wymagają uruchomionego komputera. To pierwsza wersja, testowana z symulacją telewizora. Nie potwierdzono działania na fizycznym iPhonie ani telewizorze.
+Przytrzymaj mikrofon, powiedz „Odpal mi proszę telewizor i kanał piątka”, puść. Potwierdź w Scriptable. Dostępne są też „Wyłącz telewizor”, „Głośniej”, „Ciszej”, „Wycisz”, „Włącz dźwięk” i „Która godzina?”. Ostatnie pytanie pozwala sprawdzić mowę bez telewizora.
 
-Testy lokalne: `node tests/check.cjs`. Przy aktualizacji plików zwiększ wersję pamięci podręcznej w sw.js.
+Aplikacja dopasowuje polskie polecenia lokalnie. Rozpoznawanie głosu może korzystać z usług internetowych systemu. Gdy przeglądarka go nie obsługuje, pozostaje dyktowanie na klawiaturze. Nie ma połączenia z API ChatGPT. Na ekranie startowym jest tylko pilot.
+
+Do komunikacji z Sony potrzebny jest Scriptable i zgodny model ze sterowaniem IP przez PSK. Połączenie lokalne HTTP wyłącznie w zaufanej sieci. Kanały od 1 do 999 wybiera tuner TV, bez sterowania dekoderem HDMI. Wybudzanie i kody pilota zależą od modelu. Po zmianie skryptu trzeba zaktualizować jego kopię w Scriptable.
+
+Testy komend i symulacji telewizora uruchamia się przez `node tests/check.cjs`. Fizyczne urządzenia wymagają sprawdzenia.

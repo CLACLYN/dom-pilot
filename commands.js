@@ -1,12 +1,15 @@
-const actions={on:'Włącz telewizor',off:'Wyłącz telewizor',up:'Głośniej',down:'Ciszej',mute:'Wycisz',unmute:'Włącz dźwięk',status:'Sprawdź telewizor',print:'Drukuj notatkę',time:'Która godzina?',light:'Oświetlenie'}
 function interpret(text){
- const s=text.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().replace(/^(please |prosze |hey jarvis |jarvis )/,'').replace(/ (please|prosze)$/,'')
- const tv='(?:tv|telewizor|television|telewizje|sony|telewizorek|ti vi|t v)'
- for(const [key,pl] of [['on','wlacz|odpal|uruchom'],['off','wylacz|zgas']]){
- if(new RegExp('^(?:(?:'+pl+') '+tv+'|(?:turn|switch) '+key+' (?:the |my )?'+tv+'|(?:turn |switch )?(?:the |my )?'+tv+' '+key+')$').test(s))return key
- }
- const phrases={up:['glosniej','podglos','volume up','louder'],down:['ciszej','scisz','volume down','quieter'],mute:['mute','wycisz'],unmute:['unmute','wlacz dzwiek'],status:['sprawdz telewizor','tv status','czy telewizor jest wlaczony'],print:['drukuj','drukuj notatke','print','print note'],time:['ktora godzina','ktora jest godzina','what time is it'],light:['wlacz swiatlo','zgas swiatlo','wylacz swiatlo','turn on the light','turn off the light']}
- for(const [k,v] of Object.entries(phrases))if(v.includes(s)||(['mute','unmute','up','down'].includes(k)&&v.includes(s.replace(/ (?:the )?(?:tv|telewizor)$/,''))))return k
+ let s=text.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\b(mi|prosze|prosilbym|poprosze|teraz|nam|no|hej|czy|mozesz|dla mnie|bardzo|by|moglbys|please|the|my)\b/g,' ').replace(/\s+/g,' ').trim()
+ if(!s||/\b(nie|bez|stop|anuluj|not|don|cancel)\b/.test(s))return null
+ const {words,phrases}=typeof module!=='undefined'?require('./content'):{words:window.domWords,phrases:window.domPhrases}
+ words.forEach((v,i)=>{if(i)s=s.replace(new RegExp('\\b('+v.split(' ').join('|')+')\\b','g'),String(i))})
+ s=s.replace(/\b(telewizor|telewizje|telewizorek|tv|television|sony|ti vi|t v)\b/g,'tv')
+ const on='(?:(?:wlacz|odpal|uruchom|zapal)(?: tv)?|(?:turn|switch) on tv|turn tv on)'
+ const ch=s.match(new RegExp('^(?:'+on+' )?(?:(?:i|and|na) )?(?:(?:ustaw|daj|przelacz|zmien|wybierz|wlacz|odpal|pokaz) )?(?:na )?(?:(?:kanal|program|channel)(?: numer)? )?([1-9][0-9]{0,2})(?: kanal| program)?$'))
+ if(ch)return 'ch'+ch[1]
+ if(/^(?:wlacz|odpal|uruchom|zapal) tv$|^(?:turn|switch) (?:on tv|tv on)$|^tv on$/.test(s))return 'on'
+ if(/^(?:wylacz|zgas) tv$|^(?:turn|switch) (?:off tv|tv off)$|^tv off$/.test(s))return 'off'
+ for(const [k,v] of Object.entries(phrases))if(v.includes(s)||v.includes(s.replace(/ tv$/,'')))return k
  return null
 }
 if(typeof module!=='undefined')module.exports=interpret

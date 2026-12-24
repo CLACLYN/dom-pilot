@@ -18,6 +18,38 @@ async function dialog(title,message,ok){
  if(ok)a.addCancelAction('Anuluj')
  return await a.presentAlert()===0
 }
+const pause=ms=>new Promise(resolve=>Timer.schedule(ms,false,resolve))
+async function channel(prefs,number){
+ const send=async(path,method,params=[],code=null)=>{
+  const r=new Request('http://'+prefs.ip+'/sony/'+path)
+  r.method='POST';r.timeoutInterval=6;r.onRedirect=()=>null
+  r.headers={'X-Auth-PSK':prefs.psk,'Content-Type':code?'text/xml; charset=UTF-8':'application/json'}
+  if(code){
+   if(!/^[a-zA-Z0-9+/=]{4,80}$/.test(code))throw Error()
+   r.headers={...r.headers,SOAPACTION:'"urn:schemas-sony-com:service:IRCC:1#X_SendIRCC"'}
+   r.body='<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:X_SendIRCC xmlns:u="urn:schemas-sony-com:service:IRCC:1"><IRCCCode>'+code+'</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>'
+   const xml=await r.loadString()
+   if(r.response.statusCode!==200||/Fault/.test(xml))throw Error()
+   return
+  }
+  r.body=JSON.stringify({method,id:1,version:'1.0',params})
+  const d=await r.loadJSON()
+  if(r.response.statusCode!==200||!Array.isArray(d.result)||d.error)throw Error()
+  return d.result
+ }
+ const power=await send('system','getPowerStatus')
+ if(power[0].status!=='active'){
+  await send('system','setPowerStatus',[{status:true}])
+  await pause(4500)
+ }
+ const keys=(await send('system','getRemoteControllerInfo'))[1]
+ const find=names=>keys.find(k=>names.includes(k.name.toLowerCase()))
+ const digits=Array.from(number,n=>find(['num'+n,'number'+n,n]))
+ if(digits.some(k=>!k||!k.value))throw Error()
+ const tv=find(['tv'])||find(['digital'])
+ if(tv){await send('IRCC',null,[],tv.value);await pause(1300)}
+ for(const k of digits){await send('IRCC',null,[],k.value);await pause(300)}
+}
 async function main(){
  let cmd=args.queryParameters.cmd||'setup'
  let prefs=Keychain.contains(slot)?JSON.parse(Keychain.get(slot)):null
@@ -34,6 +66,13 @@ async function main(){
  cmd='status';fresh=true
  }
  if(!local(prefs.ip)||!prefs.psk||/[\r\n]/.test(prefs.psk))return dialog('Sprawdź dane','Podaj prywatny adres IPv4 i klucz PSK.')
+ if(/^ch[1-9][0-9]{0,2}$/.test(cmd)){
+  const n=cmd.slice(2)
+  if(!await dialog('Kanał '+n,'Włączyć telewizor i wybrać ten kanał?','Tak'))return
+  try{await channel(prefs,n);await dialog('Wysłano numer '+n,'Sprawdź obraz na telewizorze.')}
+  catch{await dialog('Nie udało się wybrać kanału','Telewizor mógł się już włączyć. Sprawdź sygnał TV i połączenie.')}
+  return
+ }
  if(!Object.prototype.hasOwnProperty.call(commands,cmd))return
  const [title,path,method,params]=commands[cmd]
  if(!fresh&&!await dialog(title,'Sony • '+prefs.ip+'\nCzy jesteś w domowej sieci Wi-Fi?','Wykonaj'))return

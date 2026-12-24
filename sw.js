@@ -1,7 +1,9 @@
-const cacheName='dompilot-v1'
-const assets=['./','index.html','app.js','commands.js','DomPilot.js','manifest.webmanifest','180.png','192.png','512.png']
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets))))
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('dompilot-')&&k!==cacheName).map(k=>caches.delete(k))))))
+const VERSION=2,CACHE='dompilot-v'+VERSION
+const files=['./','index.html','setup.html','app.js','commands.js','content.js','DomPilot.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png']
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^dompilot-v\d+$/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
- if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(cacheName).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))
+ const r=e.request
+ if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return
+ e.respondWith(caches.open(CACHE).then(c=>c.match(r,{ignoreSearch:true})).then(saved=>saved||fetch(r)))
 })

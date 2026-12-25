@@ -185,7 +185,35 @@ async function app(prefs,talk){
  await view.present(true)
  open=false
 }
+// Ikona ze Skrótów: telefon słucha sam, a skrypt działa w tle. Nie otwiera żadnych okien, tylko oddaje zdanie do
+// przeczytania. Pytanie pamięta przez dwie minuty, więc odpowiedź to kolejne dotknięcie tej samej ikony.
+const asked=slot+'.pytanie'
+async function quiet(prefs,text){
+ let question=null
+ if(Keychain.contains(asked)){
+  try{const q=JSON.parse(Keychain.get(asked));if(Date.now()-q.at<120000)question=q.ask}catch{}
+  Keychain.remove(asked)
+ }
+ text=text.trim()
+ if(!text)return 'Nic nie usłyszałem. Dotknij ikony i powiedz jeszcze raz.'
+ const p=planner.plan(text,question)
+ if(p.ask){
+  if(p.ask.id==='print')return 'Do drukowania otwórz stronę DomPilota.'
+  Keychain.set(asked,JSON.stringify({at:Date.now(),ask:p.ask}))
+  return p.ask.text+(p.ask.then?' Dotknij ikony i powiedz: tak.':' Dotknij ikony i odpowiedz.')
+ }
+ if(p.say)return p.say
+ if(p.device==='clock')return 'Jest godzina '+new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})+'.'
+ if(p.device==='printer')return 'Do drukowania otwórz stronę DomPilota.'
+ if(!prefs||!local(prefs.ip)||!prefs.psk)return 'Telewizor nie jest jeszcze połączony.'
+ try{return resultText(await execute(prefs,p.action==='ch'||p.action==='vol'?p.action+p.value:p.action,String(p.value||1)))}
+ catch{return 'Telewizor nie odpowiada. Sprawdź Wi-Fi.'}
+}
 async function main(){
+ if(typeof args.shortcutParameter==='string'){
+  const prefs=Keychain.contains(slot)?JSON.parse(Keychain.get(slot)):null
+  return Script.setShortcutOutput(await quiet(prefs,args.shortcutParameter))
+ }
  const q=args.queryParameters||{}
  let cmd=q.cmd||(Keychain.contains(slot)?'app':'setup')
  const link=/^[0-9a-f]{32}$/.test(q.k||'')?q.k:''

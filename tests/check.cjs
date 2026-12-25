@@ -5,11 +5,11 @@ console.log(Object.keys(cases).length,'phrase tests passed')
 require('./plan.cjs')
 // Symulowany telewizor. Nie używa sieci.
 const code=fs.readFileSync(path.join(__dirname,'../DomPilot.js'),'utf8')
-const run=new (Object.getPrototypeOf(async()=>{}).constructor)('args','Keychain','Alert','Request','Script','Timer','Safari','Dictation','module','require','atob',code)
+const run=new (Object.getPrototypeOf(async()=>{}).constructor)('args','Keychain','Alert','Request','Script','Timer','Safari','Dictation','WebView','module','require','atob',code)
 const KEY='a'.repeat(32)
 async function sim(query,o={}){
  const log=[],alerts=[],opened=[];let probes=0, on=!!o.on,typed='',store=o.empty?null:JSON.stringify({ip:o.ip||'192.168.1.20',psk:'test',...(o.noLink?{}:{link:KEY})})
- class Alert{addAction(x){this.first||=x}addCancelAction(){}addDestructiveAction(){}addTextField(){}addSecureTextField(){}textFieldValue(i){return i?'psk':'192.168.1.20'}async presentAlert(){alerts.push(this.title);if(o.talk)return ['Odpowiedz','Mów dalej'].includes(this.first)&&o.say.length||this.first==='Odpowiedz'?0:-1;return this.title==='Połącz Sony'&&o.menu!==undefined?o.menu:o.answer||0}}
+ class Alert{addAction(x){this.first||=x}addCancelAction(){}addDestructiveAction(){}addTextField(){}addSecureTextField(){}textFieldValue(i){return i?'psk':'192.168.1.20'}async presentAlert(){alerts.push(this.title);if(alerts.length>20){console.error('Pętla okien',query,alerts.slice(0,6));process.exit(1)};if(o.talk)return ['Odpowiedz','Mów dalej'].includes(this.first)&&o.say.length||this.first==='Odpowiedz'?0:-1;return this.title==='Połącz Sony'&&o.menu!==undefined?o.menu:o.answer||0}}
  class Request{
   constructor(url){this.url=url}
   hit(){
@@ -28,8 +28,20 @@ async function sim(query,o={}){
    return {result:[]}
   }
  }
- await run({queryParameters:query},{contains:()=>!!store,get:()=>store,set:(k,v)=>{store=v},remove:()=>{store=null}},Alert,Request,{complete(){}},{schedule:(ms,r,cb)=>cb()},{open:u=>opened.push(u)},{start:async l=>{assert.equal(l,'pl');const t=(o.say||[]).shift();if(t===undefined)throw Error('anulowano');return t}},{exports:{}},undefined,undefined)
- return {log,alerts,on,probes,opened,result:opened.length?new URL(opened[0]).searchParams.get('r'):null,store:store&&JSON.parse(store)}
+ const sent=[],page=o.page||(o.empty?[]:null),msgs=[...(page||[])]
+ // Udawana strona: oddaje przygotowane wiadomości i zapisuje odpowiedzi skryptu.
+ class FakeView{
+  async loadURL(u){assert.equal(u,'https://claclyn.github.io/dom-pilot/');if(!page)throw Error('offline');assert.equal(this.shouldAllowRequest({url:'https://zla.example/'}),false)}
+  async evaluateJavaScript(js,cb){
+   await new Promise(setImmediate);assert.ok(!js.includes('192.168')&&!js.includes('psk'))
+   if(js.includes('domBridge.start'))return true
+   if(cb){const m=msgs.shift();this.idle=m?0:(this.idle||0)+1;if(this.idle>30)this.close();return m?JSON.stringify(m):''}
+   const [,name,value]=js.match(/^domBridge\.(\w+)\((.*)\);true$/s);sent.push([name,JSON.parse(value)])
+  }
+  present(full){assert.equal(full,true);return new Promise(r=>{this.close=r})}
+ }
+ await run({queryParameters:query},{contains:()=>!!store,get:()=>store,set:(k,v)=>{store=v},remove:()=>{store=null}},Alert,Request,{complete(){}},{schedule:(ms,r,cb)=>cb()},{open:u=>opened.push(u),openInApp:async u=>{opened.push(u)}},{start:async l=>{assert.equal(l,'pl');const t=(o.say||[]).shift();if(t===undefined)throw Error('anulowano');return t}},FakeView,{exports:{}},undefined,undefined)
+ return {log,alerts,on,probes,opened,sent,result:opened.length?new URL(opened[0]).searchParams.get('r'):null,store:store&&JSON.parse(store)}
 }
 ;(async()=>{
 let n=0
@@ -81,6 +93,15 @@ await t({cmd:'youtube',k},{},{log:['setPowerStatus','getRemoteControllerInfo','Y
 await t({cmd:'hdmi2',k},{on:true},{log:['getRemoteControllerInfo','HDHD']})
 await t({cmd:'next',k},{},{log:[],result:'asleep'})
 await t({cmd:'netflix',k},{on:true},{result:'fail'})
-await t({cmd:'setup',k},{empty:true,on:true},{result:'ready'})
+// Jeden ekran: strona wysyła prośby, skrypt odpowiada
+await t({},{on:false,page:[{type:'cmd',cmd:'on'}]},{on:true,sent:[['result','on']],opened:[],alerts:[]})
+await t({cmd:'app'},{on:true,page:[{type:'cmd',cmd:'up',n:3}]},{log:['setAudioVolume+3'],sent:[['result','sound']]})
+await t({cmd:'app'},{on:true,page:[{type:'listen'}],say:['Włącz YouTube']},{sent:[['heard','Włącz YouTube']]})
+await t({cmd:'app'},{on:true,page:[{type:'listen'}]},{sent:[['heard','']]})
+await t({cmd:'listen'},{on:true,page:[]},{sent:[['tap',null]]})
+await t({cmd:'app'},{on:true,page:[{type:'cmd',cmd:'format'},{type:'cmd',cmd:'vol99'}]},{log:[],sent:[['result','fail'],['result','fail']]})
+await t({cmd:'app'},{offline:true,page:[{type:'cmd',cmd:'on'}]},{sent:[['result','fail']]})
+await t({cmd:'app'},{on:true,page:[{type:'print',title:'',body:['wyłącz telewizor']}]},{log:[],sent:[['result','paper']],opened:['https://claclyn.github.io/dom-pilot/#druk='+encodeURIComponent('{"title":"","body":["wyłącz telewizor"]}')]})
+await t({cmd:'setup',k},{empty:true,on:true,page:[{type:'cmd',cmd:'mute'}]},{log:['setAudioMute'],sent:[['result','mute']]})
 console.log(n,'bridge tests passed')
 })().catch(e=>{console.error(e);process.exit(1)})

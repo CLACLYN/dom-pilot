@@ -143,9 +143,51 @@ async function listen(prefs){
   if(await a.presentAlert()!==0)return
  }
 }
+function known(cmd){return /^ch[1-9][0-9]{0,2}$/.test(cmd)||/^vol([0-9]|[1-4][0-9]|50)$/.test(cmd)||Object.prototype.hasOwnProperty.call(names,cmd)}
+// Jeden ekran DomPilota na pełnym ekranie. Strona rozumie polecenia i pokazuje wyniki, skrypt tylko wykonuje
+// znane polecenia. Strona nigdy nie dostaje adresu telewizora ani klucza.
+async function app(prefs,talk){
+ const view=new WebView()
+ view.shouldAllowRequest=r=>r.url.startsWith(home)
+ let ready=false
+ try{await view.loadURL(home);ready=await view.evaluateJavaScript("typeof domBridge==='object'&&domBridge.start()")}catch{}
+ // Bez internetu strona się nie wczyta. Wtedy zostają proste okna.
+ if(ready!==true)return listen(prefs)
+ let open=true,listening=false
+ const out=talk?[['tap',null]]:[]
+ const handle=async m=>{
+  if(m.type==='listen'){
+   if(listening)return
+   listening=true
+   let text=''
+   try{text=String(await Dictation.start('pl')||'').trim()}catch{}
+   listening=false;out.push(['heard',text])
+  }else if(m.type==='cmd'){
+   let result='fail'
+   const step=/^([1-9]|10)$/.test(String(m.n))?String(m.n):'1'
+   if(known(String(m.cmd)))try{result=await execute(prefs,String(m.cmd),step)}catch{}
+   out.push(['result',result])
+  }else if(m.type==='print'){
+   try{await Safari.openInApp(home+'#druk='+encodeURIComponent(JSON.stringify({title:String(m.title),body:m.body.map(String)})),true);out.push(['result','paper'])}catch{out.push(['result','noprint'])}
+  }
+ }
+ const loop=async()=>{
+  let misses=0
+  while(open&&misses<20)try{
+   // Zapytania idą po kolei, strona odpowiada najpóźniej po ćwierć sekundy.
+   while(out.length){const [name,value]=out.shift();await view.evaluateJavaScript('domBridge.'+name+'('+JSON.stringify(value)+');true')}
+   const raw=await view.evaluateJavaScript('domBridge.next(completion)',true)
+   misses=0
+   if(raw&&open)handle(JSON.parse(raw))
+  }catch{misses++;await pause(300)}
+ }
+ loop()
+ await view.present(true)
+ open=false
+}
 async function main(){
  const q=args.queryParameters||{}
- let cmd=q.cmd||(Keychain.contains(slot)?'listen':'setup')
+ let cmd=q.cmd||(Keychain.contains(slot)?'app':'setup')
  const link=/^[0-9a-f]{32}$/.test(q.k||'')?q.k:''
  const step=/^([1-9]|10)$/.test(q.n||'')?q.n:'1'
  let prefs=Keychain.contains(slot)?JSON.parse(Keychain.get(slot)):null
@@ -183,13 +225,12 @@ async function main(){
   try{await sony(next).call('system','getSystemInformation')}catch{return dialog('Klucz nie pasuje','Telewizor odpowiada, ale nie przyjął klucza. Sprawdź w nim Sterowanie IP, uwierzytelnianie z kluczem PSK i sam klucz.')}
   Keychain.set(slot,JSON.stringify(next))
   await dialog('Połączono z Sony',texts[state==='on'?'on':'off']+' Pilot jest gotowy.')
-  if(next.link)Safari.open(home+'?r=ready')
-  return
+  return app(next)
  }
  if(!local(prefs.ip)||!prefs.psk)return dialog('Sprawdź dane','Uruchom ponownie konfigurację.')
- if(cmd==='listen')return listen(prefs)
- const channel=/^ch[1-9][0-9]{0,2}$/.test(cmd),level=/^vol([0-9]|[1-4][0-9]|50)$/.test(cmd)
- if(!channel&&!level&&!Object.prototype.hasOwnProperty.call(names,cmd))return
+ if(cmd==='app'||cmd==='listen')return app(prefs,cmd==='listen')
+ if(!known(cmd))return
+ const channel=cmd.startsWith('ch'),level=cmd.startsWith('vol')
  const title=channel?'Kanał '+cmd.slice(2):level?'Głośność '+cmd.slice(3):names[cmd]
  // Link z obcej strony nie zna klucza, więc zawsze wymaga potwierdzenia.
  const trusted=!!link&&link===prefs.link

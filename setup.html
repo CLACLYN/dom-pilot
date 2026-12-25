@@ -14,21 +14,23 @@
 <h2>4. Połączenie</h2>
 <a id="connect" href="#">Połącz z telewizorem</a>
 <p id="hint" role="status" hidden><b>Jeśli Safari pokazało „address is invalid”, na telefonie nie ma Scriptable. Wróć do kroku 2.</b></p>
-<p>Zezwól na sieć lokalną, wybierz „Znajdź telewizor” i wpisz klucz PSK. Czekaj na „Połączono z Sony”.</p>
-<a id="done" href="./">Widzę „Połączono z Sony”</a>
+<p>Zezwól na sieć lokalną, wybierz „Znajdź telewizor” i wpisz klucz PSK. Czekaj na „Połączono z Sony”. Jeśli telewizor był już połączony, a zmieniasz tylko kod, pomiń ten krok.</p>
+<p>Potem DomPilot otworzy się sam na pełnym ekranie. Wszystko dzieje się już na tym jednym ekranie.</p>
 <h2>5. Ikona</h2>
-<p>W pilocie wybierz Udostępnij → Do ekranu początkowego. Najlepiej wyłącz przełącznik „Otwórz jako aplikację internetową”. Jeśli zostanie włączony, wejdź z tej ikony na tę stronę jeszcze raz i powtórz krok 4.</p>
+<p>Zrób ją w aplikacji <b>Skróty</b> (Shortcuts), którą iPhone ma od początku. Stara ikona ze strony nie jest już potrzebna.</p>
+<button id="address">Kopiuj adres ikony</button>
+<p>W Skrótach dotknij +, dodaj czynność <b>Otwórz adresy URL</b> (Open URLs) i wklej adres. Nazwij skrót DomPilot. Potem wybierz Udostępnij → Do ekranu początkowego.</p>
 <h2>Drukarka</h2>
 <p>Musi obsługiwać AirPrint i być w tym samym Wi-Fi. Powiedz „Wydrukuj listę zakupów, mleko i chleb”, dotknij „Drukuj” i potwierdź. Połączenie z telewizorem nie jest do tego potrzebne.</p>
 <p>Polecenia idą do telewizora przez lokalne HTTP, więc korzystaj tylko z zaufanego Wi-Fi. Kanały dotyczą tunera telewizora, nie dekodera HDMI.</p>
 <a id="check" href="#">Sprawdź stan telewizora</a>
-<a href="./">Otwórz pilot</a>
+<a id="done" href="./">Otwórz pilot w Safari</a>
 <script src="link.js"></script>
 <script>
+document.getElementById('address').onclick=async e=>{const t='scriptable:///run/DomPilot';try{await navigator.clipboard.writeText(t);e.target.textContent='Skopiowano'}catch{e.target.textContent=t}}
 document.getElementById('connect').href=domLink('setup')
 document.getElementById('check').href=domLink('status')
 for(const id of ['connect','check'])document.getElementById(id).onclick=()=>setTimeout(()=>{document.getElementById('hint').hidden=false},1500)
-document.getElementById('done').onclick=()=>{try{localStorage.setItem('dompilot-ok','1')}catch{}}
 const b=document.getElementById('copy')
 fetch('./DomPilot.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(t=>{
  document.querySelector('pre').textContent=t;b.disabled=false

@@ -2,10 +2,28 @@
 
 [Otwórz pilot](https://claclyn.github.io/dom-pilot/) · [Jednorazowa konfiguracja na iPhonie](https://claclyn.github.io/dom-pilot/setup.html)
 
-Przytrzymaj mikrofon, powiedz „Odpal mi proszę telewizor i kanał piątka”, puść. Potwierdź w Scriptable. Dostępne są też „Wyłącz telewizor”, „Głośniej”, „Ciszej”, „Wycisz”, „Włącz dźwięk” i „Która godzina?”. Ostatnie pytanie pozwala sprawdzić mowę bez telewizora.
+Przytrzymaj mikrofon, powiedz normalnym językiem, czego chcesz, i puść.
 
-Aplikacja dopasowuje polskie polecenia lokalnie. Rozpoznawanie głosu może korzystać z usług internetowych systemu. Gdy przeglądarka go nie obsługuje, pozostaje dyktowanie na klawiaturze. Nie ma połączenia z API ChatGPT. Na ekranie startowym jest tylko pilot.
+| Powiedz | Co się stanie |
+|---|---|
+| „Chciałbym obejrzeć piąty kanał” | Włączy telewizor w razie potrzeby i wybierze 5 |
+| „Trochę za głośno”, „Głośniej o pięć”, „Głośność na 20” | Zmieni głośność |
+| „Włącz TVP 1” | Zapyta o numer kanału |
+| „Wydrukuj listę zakupów” | Zapyta, co wpisać, pokaże kartkę i przycisk „Drukuj” |
+| „Która godzina?” | Odpowie bez telewizora |
 
-Do komunikacji z Sony potrzebny jest Scriptable i zgodny model ze sterowaniem IP przez PSK. Połączenie lokalne HTTP wyłącznie w zaufanej sieci. Kanały od 1 do 999 wybiera tuner TV, bez sterowania dekoderem HDMI. Wybudzanie i kody pilota zależą od modelu. Po zmianie skryptu trzeba zaktualizować jego kopię w Scriptable.
+## Jak to działa
 
-Testy komend i symulacji telewizora uruchamia się przez `node tests/check.cjs`. Fizyczne urządzenia wymagają sprawdzenia.
+- `commands.js` zamienia tekst na plan: urządzenie, akcja, wartość albo pytanie. Najpierw działają reguły, potem lokalny klasyfikator z `model.js`. To mały model uczony maszynowo (44 KB), który rozpoznaje 11 intencji. Nie jest modelem językowym i nie prowadzi dowolnej rozmowy. Działa w telefonie, bez kont i opłat.
+- `tools/train.cjs` uczy model od nowa: `node tools/train.cjs`. Zdania w `tests/heldout.json` służą do kontroli i nie wolno ich dodawać do nauki.
+- `DomPilot.js` działa w Scriptable i steruje Sony. Po zmianie trzeba ponownie skopiować go na iPhone. W konfiguracji sam szuka telewizora Sony w typowych sieciach domowych (bez wysyłania klucza). Sprawdza stan telewizora i wraca do pilota z wynikiem.
+- `link.js` tworzy losowy klucz w przeglądarce. Skrypt zapamiętuje go podczas konfiguracji i tylko takie polecenia wykonuje bez pytania. Link z innej strony zawsze wymaga potwierdzenia. Klucz widzą też inne strony pod adresem claclyn.github.io.
+
+## Ograniczenia
+
+- Rozpoznawanie mowy może korzystać z usług internetowych systemu. W trybie „aplikacji internetowej” na iPhonie bywa zawodne, dlatego ikona ma otwierać zwykłe Safari. Gdy mikrofon nie działa, pozostaje dyktowanie z klawiatury.
+- iOS wymaga dotknięcia „Drukuj” i potwierdzenia w oknie AirPrint. Aplikacja nie wie, czy kartka wyszła.
+- Sony musi obsługiwać sterowanie IP z kluczem PSK. Połączenie to lokalny HTTP, tylko w zaufanej sieci. Kanały wybiera tuner TV, nie dekoder HDMI.
+- iPhone, telewizor i drukarka nie były jeszcze sprawdzone fizycznie.
+
+Testy: `node tests/check.cjs`

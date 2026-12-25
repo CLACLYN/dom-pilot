@@ -1,0 +1,55 @@
+// Próby odbiorcze planu poleceń. Zapis oczekiwań: cel:akcja[:wartość], ask:pytanie, say (bez żadnej akcji).
+const {plan}=require('../commands'),assert=require('node:assert/strict')
+const short=p=>p.ask?'ask:'+p.ask.id:p.device?p.device+':'+p.action+(p.value===undefined?'':':'+p.value):'say'
+const cases={
+ 'Która godzina?':'clock:time',
+ 'Odpal mi proszę telewizor i kanał piątka':'tv:ch:5',
+ 'Chciałbym obejrzeć piąty kanał':'tv:ch:5',
+ 'Przełącz na dwudziesty trzeci kanał':'tv:ch:23',
+ 'Włącz kanał sto dwanaście':'tv:ch:112',
+ 'Trochę za głośno':'tv:down:1',
+ 'Zrób dużo głośniej':'tv:up:3',
+ 'Głośniej o pięć':'tv:up:5',
+ 'Ustaw głośność na dwadzieścia':'tv:vol:20',
+ 'Ustaw głośność na 90':'say',
+ 'Czy telewizor jest włączony?':'tv:status',
+ 'Nie włączaj telewizora':'say','Anuluj':'say','':'say','Nie drukuj tego':'say',
+ 'Włącz to':'ask:target','Wyłącz':'ask:target',
+ 'Włącz światło w kuchni':'say','Wyłącz radio':'say',
+ 'Włącz TVP 1':'ask:channel','Włącz TVN 24':'ask:channel','Zmień kanał':'ask:channel',
+ 'Wyłącz telewizor za pięć minut':'say','Włącz telewizor o ósmej':'say',
+ 'Włącz telewizor i wydrukuj listę zakupów':'say','Wyłącz telewizor i włącz telewizor':'say',
+ 'kanał 5 i 6':'ask:channel','Lubię placki ziemniaczane':'say','Mam pięć kotów':'say',
+ 'Wydrukuj coś':'ask:print','Wydrukuj':'ask:print','Czy możesz mi coś wydrukować?':'ask:print',
+ 'Wydrukuj listę zakupów':'ask:print','Wydrukuj zdjęcie wnuka':'ask:print'
+}
+for(const [s,want] of Object.entries(cases))assert.equal(short(plan(s)),want,s)
+const print=(s,title,body,q)=>{const p=plan(s,q);assert.equal(p.device,'printer',s);assert.deepEqual([p.title,p.body],[title,body],s)}
+print('Wydrukuj listę zakupów, mleko i chleb','Lista zakupów',['mleko','chleb'])
+print('Wydrukuj listę zakupów mleko, ser żółty oraz 2 bułki.','Lista zakupów',['mleko','ser żółty','2 bułki'])
+print('Wydrukuj tekst wyłącz telewizor','',['wyłącz telewizor'])
+print('Proszę wydrukuj: Nie zapomnij kluczy, Zosiu!','',['Nie zapomnij kluczy, Zosiu!'])
+print('Wydrukuj kartkę z napisem Świeże jajka','',['Świeże jajka'])
+// Dialog: odpowiedź na pytanie
+const q=s=>plan(s).ask
+print('Zadzwonić do Łucji i włączyć telewizor','',['Zadzwonić do Łucji i włączyć telewizor'],q('Wydrukuj coś'))
+print('Mleko, chleb i masło','Lista zakupów',['Mleko','chleb','masło'],q('Wydrukuj listę zakupów'))
+print('Nie dzwonić po 20','',['Nie dzwonić po 20'],q('Wydrukuj coś'))
+assert.equal(short(plan('Anuluj',q('Wydrukuj coś'))),'say')
+assert.equal(short(plan('Nie, dziękuję',q('Wydrukuj coś'))),'say')
+assert.equal(short(plan('Wydrukuj coś',q('Wydrukuj coś'))),'ask:print')
+assert.equal(short(plan('siódemka',q('Włącz TVP 1'))),'tv:ch:7')
+assert.equal(short(plan('na siódmym',q('Włącz TVP 1'))),'tv:ch:7')
+assert.equal(short(plan('telewizor',q('Włącz to'))),'tv:on')
+assert.equal(short(plan('telewizor',q('Wyłącz'))),'tv:off')
+assert.equal(short(plan('światło',q('Włącz to'))),'say')
+const c={id:'confirm',then:{device:'tv',action:'down',value:1}}
+assert.equal(short(plan('tak',c)),'tv:down:1');assert.equal(short(plan('nie',c)),'say')
+// Zdania spoza zbioru uczącego
+const held=require('./heldout.json'),{classify}=require('../commands')
+const good=held.filter(([s,y])=>classify(s).intent===y).length
+assert.ok(good/held.length>=.9,'Klasyfikator: '+good+'/'+held.length)
+for(const [s,y] of held)if(y==='other')assert.equal(short(plan(s)),'say',s)
+assert.equal(short(plan('Wyłączyłem telewizor')),'say');assert.equal(short(plan('Cicho')),'ask:confirm')
+console.log('klasyfikator',good+'/'+held.length)
+console.log(Object.keys(cases).length+17,'plan tests passed')

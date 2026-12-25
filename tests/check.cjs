@@ -1,17 +1,71 @@
-const parse=require('../commands'),assert=require('node:assert/strict'),fs=require('node:fs')
+const {interpret:parse}=require('../commands'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 const cases={'Włącz telewizor!':'on','Wyłącz TV':'off','Odpal telewizor':'on','Turn on the TV.':'on','Switch my TV off':'off','Ciszej':'down','Volume up':'up','mute tv':'mute','Włącz dźwięk':'unmute','która godzina?':'time','Odpal mi proszę telewizor i kanał piątka':'ch5','Włącz telewizor i ustaw kanał piąty':'ch5','Kanał 5':'ch5','Daj mi proszę piątkę':'ch5','Przełącz na kanał 12':'ch12','Nie włączaj piątki':null,'kanał 1000':null,'kanał 0':null,'kanał 5 i 6':null,'Nie włączaj telewizora':null,'turn on the TV and turn off the TV':null,'do not turn on the tv':null}
 for(const [input,cmd] of Object.entries(cases))assert.equal(parse(input),cmd,input)
 console.log(Object.keys(cases).length,'phrase tests passed')
-const run=new (Object.getPrototypeOf(async()=>{}).constructor)('args','Keychain','Alert','Request','Script','Timer',fs.readFileSync('DomPilot.js','utf8'))
-async function test(cmd,method,approval=0,ip='192.168.1.20'){
- let requests=[]
- class Alert{addAction(){}addCancelAction(){}async presentAlert(){return approval}}
- class Request{constructor(url){this.url=url}async loadString(){this.response={statusCode:200};requests.push(this.body.includes('NUM5')?'5':'TV');return 'ok'}async loadJSON(){requests.push(JSON.parse(this.body).method);this.response={statusCode:200};return {result:[{status:'standby'},[{name:'Tv',value:'TVTV'},{name:'Num5',value:'NUM5'}]]}}}
- await run({queryParameters:{cmd}},{contains:()=>true,get:()=>JSON.stringify({ip,psk:'test'})},Alert,Request,{complete(){}},{schedule:(ms,repeat,cb)=>cb()})
- assert.deepEqual(requests,Array.isArray(method)?method:method?[method]:[])
+require('./plan.cjs')
+// Symulowany telewizor. Nie używa sieci.
+const code=fs.readFileSync(path.join(__dirname,'../DomPilot.js'),'utf8')
+const run=new (Object.getPrototypeOf(async()=>{}).constructor)('args','Keychain','Alert','Request','Script','Timer','Safari',code)
+const KEY='a'.repeat(32)
+async function sim(query,o={}){
+ const log=[],alerts=[],opened=[];let probes=0, on=!!o.on,typed='',store=o.empty?null:JSON.stringify({ip:o.ip||'192.168.1.20',psk:'test',...(o.noLink?{}:{link:KEY})})
+ class Alert{addAction(){}addCancelAction(){}addDestructiveAction(){}addTextField(){}addSecureTextField(){}textFieldValue(i){return i?'psk':'192.168.1.20'}async presentAlert(){alerts.push(this.title);return this.title==='Połącz Sony'&&o.menu!==undefined?o.menu:o.answer||0}}
+ class Request{
+  constructor(url){this.url=url}
+  hit(){
+   if(this.body.includes('getInterfaceInformation')){assert.ok(!this.headers['X-Auth-PSK']);probes++;const t=(o.tvs||['192.168.1.20']).includes(new URL(this.url).hostname);if(!t||o.offline)throw Error('brak');this.response={statusCode:200};return}
+   if(o.offline)throw Error('offline');this.response={statusCode:200};assert.ok(this.url.startsWith('http://192.168.1.20/sony/'));assert.ok(this.headers['X-Auth-PSK'])}
+  async loadString(){this.hit();const k=this.body.match(/<IRCCCode>(\w+)</)[1];log.push(k);if(k.startsWith('NUM'))typed+=k[3];return 'ok'}
+  async loadJSON(){
+   this.hit();const {method:m,params}=JSON.parse(this.body);const p=params[0]||{}
+   if(m==='getInterfaceInformation')return {result:[{productCategory:'tv',modelName:'TEST'}]}
+   if(m==='getSystemInformation')return o.badKey?{error:[403,'Forbidden']}:{result:[{}]}
+   if(m==='getPowerStatus')return {result:[{status:on?'active':'standby'}]}
+   log.push(m+(p.volume?p.volume:''))
+   if(m==='setPowerStatus'){if(!o.stuck)on=p.status;return {result:[]}}
+   if(m==='getRemoteControllerInfo')return {result:[{},[{name:'Tv',value:'TVTV'},...Array.from({length:10},(_,i)=>({name:'Num'+i,value:'NUM'+i}))]]}
+   if(m==='getPlayingContentInfo')return o.hdmi?{error:[7,'Illegal State']}:{result:[{source:'tv:dvbt',dispNum:typed.padStart(3,'0')}]}
+   return {result:[]}
+  }
+ }
+ await run({queryParameters:query},{contains:()=>!!store,get:()=>store,set:(k,v)=>{store=v},remove:()=>{store=null}},Alert,Request,{complete(){}},{schedule:(ms,r,cb)=>cb()},{open:u=>opened.push(u)})
+ return {log,alerts,on,probes,result:opened.length?new URL(opened[0]).searchParams.get('r'):null,store:store&&JSON.parse(store)}
 }
 ;(async()=>{
-for(const [cmd,method] of Object.entries({on:'setPowerStatus',off:'setPowerStatus',mute:'setAudioMute',unmute:'setAudioMute',status:'getPowerStatus',up:'setAudioVolume',down:'setAudioVolume',unknown:null}))await test(cmd,method)
-await test('on',null,-1);await test('off',null,0,'example.com')
-await test('ch5',['getPowerStatus','setPowerStatus','getRemoteControllerInfo','TV','5']);await test('ch5',null,-1);console.log('12 bridge tests passed')
-})()
+let n=0
+const t=async(query,o,want)=>{const r=await sim(query,o);for(const [k,v] of Object.entries(want))assert.deepEqual(r[k],v,JSON.stringify([query,o,k]));n++}
+const k=KEY
+await t({cmd:'on',k},{},{on:true,result:'on',alerts:[]})
+await t({cmd:'on',k},{on:true},{log:[],result:'on'})
+await t({cmd:'on',k},{stuck:true},{log:['setPowerStatus'],result:'sent'})
+await t({cmd:'off',k},{on:true},{on:false,result:'off'})
+await t({cmd:'status',k},{},{log:[],result:'off'})
+await t({cmd:'up',n:'3',k},{on:true},{log:['setAudioVolume+3'],result:'sound'})
+await t({cmd:'down',n:'99',k},{on:true},{log:['setAudioVolume-1']})
+await t({cmd:'vol20',k},{on:true},{log:['setAudioVolume20']})
+await t({cmd:'vol90',k},{on:true},{log:[],alerts:[]})
+await t({cmd:'mute',k},{on:true},{log:['setAudioMute'],result:'mute'})
+await t({cmd:'up',k},{},{log:[],result:'asleep'})
+await t({cmd:'ch5',k},{},{log:['setPowerStatus','getRemoteControllerInfo','TVTV','NUM5','getPlayingContentInfo'],result:'ch5'})
+await t({cmd:'ch12',k},{on:true,hdmi:true},{log:['getRemoteControllerInfo','TVTV','NUM1','NUM2','getPlayingContentInfo'],result:'sent'})
+await t({cmd:'on',k},{offline:true},{result:'fail'})
+await t({cmd:'format',k},{on:true},{log:[],alerts:[],result:null})
+// Bez właściwego klucza potrzebna jest zgoda
+await t({cmd:'off'},{on:true,answer:-1},{on:true,log:[],alerts:['Wyłącz telewizor']})
+await t({cmd:'off',k:'b'.repeat(32)},{on:true,answer:-1},{on:true,log:[]})
+await t({cmd:'off',k},{on:true,noLink:true,answer:-1},{on:true,log:[]})
+await t({cmd:'off'},{on:true},{on:false,result:null})
+await t({cmd:'on',k},{ip:'example.com'},{log:[],alerts:['Sprawdź dane']})
+// Konfiguracja
+await t({cmd:'setup',k},{empty:true,on:true},{store:{ip:'192.168.1.20',psk:'psk',link:KEY}})
+await t({cmd:'on',k},{empty:true,on:true},{store:{ip:'192.168.1.20',psk:'psk'}})
+await t({cmd:'setup',k},{empty:true,offline:true},{store:null})
+await t({cmd:'setup',k},{empty:true,answer:-1},{store:null,log:[]})
+await t({cmd:'setup',k},{empty:true,on:true,menu:0},{alerts:['Połącz Sony','Znaleziono TEST','Połączono z Sony'],log:[]})
+await t({cmd:'setup',k},{empty:true,on:true,menu:1},{probes:0,alerts:['Połącz Sony','Adres i klucz','Połączono z Sony']})
+await t({cmd:'setup',k},{empty:true,on:true,tvs:['192.168.1.20','192.168.1.30']},{alerts:['Połącz Sony','Który telewizor?','Znaleziono TEST','Połączono z Sony']})
+await t({cmd:'setup',k},{empty:true,on:true,tvs:[]},{store:null,alerts:['Połącz Sony','Nie znaleziono telewizora']})
+await t({cmd:'setup',k},{empty:true,on:true,badKey:true},{store:null})
+await t({cmd:'setup',k},{on:true,menu:2},{store:null,probes:0})
+console.log(n,'bridge tests passed')
+})().catch(e=>{console.error(e);process.exit(1)})

@@ -1,0 +1,9 @@
+[["Dziadek chciałby popatrzeć na telewizję","on"],["Pora na telewizorek, uruchom go","on"],["Możesz załączyć odbiornik telewizyjny","on"],["Niech telewizor ruszy","on"],
+["Koniec oglądania, zgaś ten telewizor","off"],["Idę spać, wyłącz proszę telewizję","off"],["Można już pogasić telewizor","off"],["Telewizor do wyłączenia","off"],
+["Kiepsko słychać, daj trochę głośniej","up"],["Dziadek jest przygłuchy, zrób głośniej","up"],["Za cicho gra ten telewizor","up"],["Podkręć trochę dźwięk","up"],
+["Strasznie głośno, przycisz go","down"],["Uszy bolą, zrób to ciszej","down"],["Zmniejsz proszę głośność","down"],["Ten telewizor za głośno gra","down"],
+["Wyłącz na chwilę dźwięk, dzwoni telefon","mute"],["Zrób całkowitą ciszę w telewizorze","mute"],["Przywróć głos w telewizorze","unmute"],["Oddaj z powrotem dźwięk","unmute"],
+["Czy telewizor teraz działa","status"],["Sprawdź proszę czy telewizor jest zgaszony","status"],
+["Puść nam to co leci na siódemce","channel"],["Babcia chce oglądać program trzeci","channel"],["Zobaczmy co jest na dwunastym kanale","channel"],["Wrzuć czwórkę w telewizorze","channel"],
+["Przydałby mi się wydruk","print"],["Przenieś moje słowa na papier","print"],["Powiedz która jest teraz godzina","time"],["Jaki mamy teraz czas na zegarze","time"],
+["Zadzwoń do mojej córki","other"],["Jaka będzie jutro pogoda","other"],["Bolą mnie dziś kolana","other"],["Opowiedz mi jakiś dowcip","other"],["Gdzie położyłam okulary","other"],["Kup bilety na pociąg","other"],["Ugotuj obiad dla czterech osób","other"],["Dzień dobry, jak się masz","other"],["Kiedy przyjdzie listonosz","other"],["Oglądałam wczoraj ładny film","other"]]

@@ -1,67 +1,112 @@
 const $=id=>document.getElementById(id)
-const mic=$('mic'),input=$('text'),msg=$('msg'),heading=$('title')
-let rec,held=false,pending='',timer
+const mic=$('mic'),input=$('text'),msg=$('msg'),heading=$('title'),paper=$('paper'),cancelButton=$('cancel'),main=document.querySelector('main')
+const HINT='Na przykład „Włącz kanał piąty” albo „Wydrukuj listę zakupów”.'
+// question: czekamy na odpowiedź. action: duży przycisk wykonuje gotową czynność.
+let rec,held=false,question=null,action=null,timer,pressed=false
+function speak(text){
+ if(!window.speechSynthesis)return
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(text);u.lang='pl-PL';u.rate=.95;speechSynthesis.speak(u)
+}
 function display(title,label,detail){
  heading.textContent=title;msg.textContent=detail
- mic.querySelector('span').textContent=label;mic.setAttribute('aria-label',title)
+ mic.querySelector('span').textContent=label;mic.setAttribute('aria-label',label!=='Mów'?label:/^Przytrzymaj/.test(title)?title:title+'. Przytrzymaj i mów')
  mic.classList.toggle('live',label==='Puść')
 }
-function reset(detail='Powiedz „Włącz telewizor” lub „Kanał piątka”.'){
- clearTimeout(timer);pending='';held=false
- display('Przytrzymaj i mów','Mów',detail)
-}
-function typeInstead(){
- input.hidden=false;input.value=''
- display('Powiedz lub wpisz','Wykonaj','Użyj mikrofonu klawiatury, potem dotknij „Wykonaj”.')
+function clear(){clearTimeout(timer);question=null;action=null;held=false;input.hidden=true;paper.hidden=true;paper.replaceChildren();cancelButton.hidden=true;main.classList.remove('act')}
+function reset(detail=HINT,title='Przytrzymaj i mów'){clear();display(title,'Mów',detail)}
+function tell(text){reset('Przytrzymaj i mów.',text);speak(text)}
+function askFor(q){clear();question=q;display(q.text,'Mów','Przytrzymaj i odpowiedz.');speak(q.text);timer=setTimeout(()=>reset(),120000)}
+function ready(label,title,detail,run){action=run;cancelButton.hidden=false;main.classList.add('act');display(title,label,detail)}
+function typeInstead(why='Mikrofon nie działa.'){
+ const q=question;clear();question=q;input.hidden=false;input.value=''
+ ready('Gotowe',q?q.text:'Powiedz lub wpisz',why+' Użyj mikrofonu na klawiaturze, potem dotknij „Gotowe”.',()=>{const s=input.value;input.blur();if(!s.trim())return input.focus();submit(s)})
  input.focus()
 }
-function submit(s){
- const cmd=interpret(s)
- if(!cmd){reset('Nie rozumiem. Spróbuj jeszcze raz.');return}
- if(cmd==='time'){
- const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})
- reset('Jest godzina '+t)
- if(window.speechSynthesis){const u=new SpeechSynthesisUtterance('Jest godzina '+t);u.lang='pl-PL';speechSynthesis.speak(u)}
- return
- }
- const label=cmd.startsWith('ch')?'Kanał '+cmd.slice(2):({on:'Włącz telewizor',off:'Wyłącz telewizor',up:'Głośniej',down:'Ciszej',mute:'Wycisz',unmute:'Włącz dźwięk',status:'Stan telewizora'})[cmd]
- pending='scriptable:///run/DomPilot?cmd='+cmd
- display(label,'Otwórz','Potwierdź w Scriptable. Jeśli się nie otworzy, dotknij przycisku.')
- timer=setTimeout(()=>reset(),10000)
- location.href=pending
+function showPaper(p){
+ clear()
+ if(p.title){const h=document.createElement('h2'),ul=document.createElement('ul');h.textContent=p.title;for(const x of p.body){const li=document.createElement('li');li.textContent=x;ul.append(li)}paper.append(h,ul)}
+ else paper.textContent=p.body.join('\n')
+ paper.hidden=false
+ ready('Drukuj','Wydrukować?','Potem potwierdź wydruk.',()=>{
+  action=null;cancelButton.hidden=true
+  display('Sprawdź drukarkę','Mów','Przytrzymaj i mów, gdy chcesz coś jeszcze.')
+  window.print()
+ })
+ speak('Dotknij: drukuj.')
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();reset()}})
-function cancel(){held=false;if(rec){const r=rec;rec=null;r.abort()}reset()}
+const NAMES={on:'Włączam telewizor',off:'Wyłączam telewizor',mute:'Wyłączam dźwięk',unmute:'Włączam dźwięk',status:'Sprawdzam telewizor',up:'Robię głośniej',down:'Robię ciszej'}
+function submit(text){
+ const p=window.domPlan(text,question)
+ if(p.ask)return askFor(p.ask)
+ if(p.say)return tell(p.say)
+ if(p.device==='printer')return showPaper(p)
+ if(p.device==='clock'){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});return tell('Jest godzina '+t)}
+ const title=p.action==='ch'?'Kanał '+p.value:p.action==='vol'?'Głośność '+p.value:NAMES[p.action]
+ const url=p.action==='ch'?domLink('ch'+p.value):p.action==='vol'?domLink('vol'+p.value):domLink(p.action,p.value)
+ clear();ready('Otwórz',title,'Jeśli nic się nie dzieje, dotknij „Otwórz”.',()=>{const u=url;reset();location.href=u})
+ timer=setTimeout(()=>reset(),10000)
+ location.href=url
+}
+// Skrypt wraca tutaj z wynikiem sprawdzonym na telewizorze. Dozwolone są tylko znane kody.
+const RESULTS={on:'Telewizor jest włączony',off:'Telewizor jest wyłączony',sent:'Polecenie wysłane. Spójrz na telewizor',sound:'Telewizor zmienił głośność',mute:'Dźwięk wyłączony',unmute:'Dźwięk włączony',asleep:'Telewizor jest wyłączony. Najpierw go włącz',fail:'Telewizor nie odpowiada. Sprawdź Wi-Fi'}
+function showResult(){
+ const r=new URLSearchParams(location.search).get('r')
+ if(r===null)return
+ history.replaceState(null,'',location.pathname)
+ const ch=r.match(/^ch([1-9]\d{0,2})$/)
+ if(ch)reset('Przytrzymaj i mów.','Jest kanał '+ch[1])
+ else if(Object.hasOwn(RESULTS,r))reset('Przytrzymaj i mów.',RESULTS[r])
+}
+function drop(){held=false;if(rec){const r=rec;rec=null;r.abort()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const busy=rec||action||question;drop();if(busy&&paper.hidden&&input.hidden)reset()}})
 function start(){
  if(rec||held)return
- if(pending){location.href=pending;return}
- if(!input.hidden){const s=input.value;input.hidden=true;input.blur();submit(s);return}
+ if(window.speechSynthesis)speechSynthesis.cancel()
  const R=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!R)return typeInstead()
- held=true
+ if(!R)return typeInstead('Ta przeglądarka nie słucha mowy.')
+ const q=question;clear();question=q;held=true
  try{
- const r=rec=new R();let transcript='',started=false,finished=false
- r.lang='pl-PL';r.interimResults=true;r.continuous=false
- display('Słucham…','Puść','Puść przycisk, gdy skończysz mówić.')
- r.onstart=()=>{started=true;if(r===rec&&!held)r.stop()}
- r.onresult=e=>{if(rec===r)transcript=Array.from(e.results).filter(x=>x.isFinal).map(x=>x[0].transcript).join(' ')}
- r.onerror=e=>{if(rec!==r)return;rec=null;held=false;clearTimeout(timer);if(e.error==='no-speech')reset('Nie słyszę. Spróbuj jeszcze raz.');else typeInstead()}
- const finish=()=>{if(r!==rec||held||!finished)return;rec=null;clearTimeout(timer);if(transcript)submit(transcript);else reset('Nie słyszę. Spróbuj jeszcze raz.')}
- r.onend=()=>{finished=true;finish()}
- r.release=()=>{if(finished)finish();else if(started)r.stop()}
- r.start();timer=setTimeout(()=>{if(rec===r){cancel();typeInstead()}},20000)
+  const r=rec=new R();let final='',heard='',started=false,finished=false
+  r.lang='pl-PL';r.interimResults=true;r.continuous=true
+  display('Słucham…','Puść','Puść przycisk, gdy skończysz mówić.')
+  r.onstart=()=>{started=true;if(r===rec&&!held)r.stop()}
+  r.onresult=e=>{if(rec!==r)return;const all=Array.from(e.results);final=all.filter(x=>x.isFinal).map(x=>x[0].transcript.trim()).join(' ');heard=all.map(x=>x[0].transcript.trim()).join(' ');if(held)msg.textContent=heard}
+  r.onerror=e=>{
+   if(rec!==r)return
+   if(e.error==='no-speech'){finished=true;return finish()}
+   rec=null;held=false
+   typeInstead(e.error==='network'?'Brak internetu.':/not-allowed/.test(e.error)?'Mikrofon jest zablokowany.':undefined)
+  }
+  // Nieostateczny tekst może być urwany, więc nie wykonujemy go.
+  const finish=()=>{if(r!==rec||held||!finished)return;rec=null;clearTimeout(timer);if(final)submit(final);else{const why=heard?'Nie dosłyszałem. Powiedz jeszcze raz.':'Nie słyszę. Spróbuj jeszcze raz.';if(question){askFor(question);msg.textContent=why}else tell(why)}}
+  r.onend=()=>{finished=true;finish()}
+  r.release=()=>{
+   clearTimeout(timer)
+   if(finished)return finish()
+   timer=setTimeout(()=>{if(rec===r){drop();typeInstead()}},6000)
+   if(started)r.stop()
+  }
+  r.start();timer=setTimeout(()=>{if(rec===r)release()},30000)
  }catch{rec=null;held=false;typeInstead()}
 }
 function release(){
  if(!held||!rec)return
  held=false;display('Chwileczkę…','Czekaj','Rozpoznaję polecenie.');rec.release()
 }
-mic.onpointerdown=e=>{if(e.isPrimary&&e.button===0){mic.setPointerCapture(e.pointerId);start()}}
+// Gotową czynność uruchamia dopiero pełne dotknięcie, bo iOS wymaga go przy wydruku.
+mic.onpointerdown=e=>{if(e.isPrimary&&e.button===0){pressed=!!action;if(!action){mic.setPointerCapture(e.pointerId);start()}}}
 mic.onpointerup=e=>{if(e.isPrimary)release()}
-mic.onpointercancel=cancel
+mic.onpointercancel=()=>{if(held||rec){drop();reset()}}
 mic.oncontextmenu=e=>e.preventDefault()
-mic.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)start()}}
-mic.onkeyup=e=>{if([' ','Enter'].includes(e.key))release()}
-mic.onclick=e=>{if(!e.detail&&!rec&&!held){start();if(held)setTimeout(release,5000)}}
-input.onkeydown=e=>{if(e.key==='Enter')start()}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+mic.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat){if(action)action();else start()}}}
+mic.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();release()}}
+mic.onclick=e=>{
+ if(e.detail){if(pressed&&action)action();pressed=false;return}
+ if(action)return action()
+ if(!rec&&!held){start();if(held)setTimeout(release,5000)}
+}
+cancelButton.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();reset()}
+input.onkeydown=e=>{if(e.key==='Enter'&&action)action()}
+reset();showResult()
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})

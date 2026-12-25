@@ -2,7 +2,7 @@ const {interpret:parse}=require('../commands'),assert=require('node:assert/stric
 const cases={'Włącz telewizor!':'on','Wyłącz TV':'off','Odpal telewizor':'on','Turn on the TV.':'on','Switch my TV off':'off','Ciszej':'down','Volume up':'up','mute tv':'mute','Włącz dźwięk':'unmute','która godzina?':'time','Odpal mi proszę telewizor i kanał piątka':'ch5','Włącz telewizor i ustaw kanał piąty':'ch5','Kanał 5':'ch5','Daj mi proszę piątkę':'ch5','Przełącz na kanał 12':'ch12','Nie włączaj piątki':null,'kanał 1000':null,'kanał 0':null,'kanał 5 i 6':null,'Nie włączaj telewizora':null,'turn on the TV and turn off the TV':null,'do not turn on the tv':null}
 for(const [input,cmd] of Object.entries(cases))assert.equal(parse(input),cmd,input)
 console.log(Object.keys(cases).length,'phrase tests passed')
-require('./plan.cjs')
+require('./plan.cjs');require('./skrot.cjs')
 // Symulowany telewizor. Nie używa sieci.
 const code=fs.readFileSync(path.join(__dirname,'../DomPilot.js'),'utf8')
 const run=new (Object.getPrototypeOf(async()=>{}).constructor)('args','Keychain','Alert','Request','Script','Timer','Safari','Dictation','WebView','module','require','atob',code)

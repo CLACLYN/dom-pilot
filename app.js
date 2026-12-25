@@ -5,8 +5,7 @@ const HINT='Na przykład „Włącz kanał piąty” albo „Wydrukuj listę zak
 // iOS w trybie osobnej aplikacji często nie oddaje rozpoznanej mowy. Słucha wtedy Scriptable, przez dyktowanie iPhone'a.
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
 let IDLE=standalone?'Dotknij i mów':'Przytrzymaj i mów'
-// already: co zrobić, gdy opiekun potwierdzi, że telewizor jest już połączony.
-let already=null,bridged=false,misses=0,rec,held=false,question=null,action=null,timer,pressed=false
+let bridged=false,misses=0,rec,held=false,question=null,action=null,timer,pressed=false
 function speak(text){
  if(!window.speechSynthesis)return
  speechSynthesis.cancel()
@@ -23,7 +22,7 @@ const Listener=window.SpeechRecognition||window.webkitSpeechRecognition
 let voice=!!Listener
 try{if(localStorage.getItem('dompilot-voice')==='0')voice=false}catch{}
 function hold(){return bridged?voice:!standalone}
-function clear(){clearTimeout(timer);already=null;question=null;action=null;held=false;input.hidden=true;paper.hidden=true;paper.replaceChildren();cancelButton.hidden=true;main.classList.remove('act')}
+function clear(){clearTimeout(timer);question=null;action=null;held=false;input.hidden=true;paper.hidden=true;paper.replaceChildren();cancelButton.hidden=true;main.classList.remove('act')}
 function reset(detail=HINT,title=IDLE){clear();display(title,'Mów',detail)}
 function tell(text,heard=''){reset(heard?'Usłyszałem: „'+heard.slice(0,80)+'”':IDLE+'.',text);speak(text)}
 function askFor(q){
@@ -39,26 +38,19 @@ function typeInstead(why='Mikrofon nie działa.'){
  ready('Gotowe',q?q.text:'Powiedz lub wpisz',(why+' Napisz albo użyj mikrofonu na klawiaturze. Potem dotknij „Gotowe”.').trim(),()=>{const s=input.value;input.blur();if(!s.trim())return input.focus();submit(s)})
  input.focus()
 }
-// Telewizorem steruje Scriptable. Przed pierwszym połączeniem nie otwieramy go, bo Safari pokazałoby błąd adresu.
-function connected(){if(bridged)return true;try{return localStorage.getItem('dompilot-ok')==='1'}catch{return false}}
-function connectFirst(next,detail='Strona nie widzi, co jest w Scriptable. Jeśli było już „Połączono z Sony”, dotknij niżej.'){
- clear();ready('Połącz','Czy telewizor jest już połączony?',detail,()=>{location.href='setup.html'})
- already=next;cancelButton.textContent='Tak, już połączony'
-}
-function native(){reset();location.href=domLink('listen')}
+// Safari nie może połączyć się z telewizorem w domowej sieci. Robi to ikona ze Skrótów, więc strona tylko do niej kieruje.
+function useIcon(){clear();ready('Ikona','Telewizorem steruje ikona DomPilot','Dotknij jej na ekranie początkowym. Jeśli jej nie masz, dotknij „Ikona” i dodaj ją raz.',()=>{location.href='setup.html'})}
 // Dyktowanie iPhone'a nad tym samym ekranem. Pytanie zostaje, bo odpowiedź wraca tutaj.
 function listenHere(){const q=question;clear();question=q;display(q?q.text:'Słucham…','Słucham','Powiedz, czego chcesz, i dotknij „Done” albo „Gotowe”.');cancelButton.hidden=false;post({type:'listen'})}
-// Gdy mikrofon strony zawodzi, a Scriptable jest gotowy, proponujemy dyktowanie iPhone'a.
 function noVoice(why,broken=false){
  if(bridged){
   // Dalej słucha dyktowanie iPhone'a, na tym samym ekranie.
   if(broken){voice=false;IDLE='Dotknij i mów';try{localStorage.setItem('dompilot-voice','0')}catch{}}
   return listenHere()
  }
- if(question||!connected())return typeInstead(why)
- clear();ready('Mów','Dotknij i mów',why+' Otworzy się dyktowanie iPhone’a.',native)
+ typeInstead(why)
 }
-function tap(){if(bridged)listenHere();else if(question)typeInstead('');else if(connected())native();else connectFirst(native)}
+function tap(){if(bridged)listenHere();else typeInstead('')}
 function showPaper(p){
  clear()
  if(bridged){display('Otwieram wydruk','Czekaj','Na następnym ekranie dotknij „Drukuj”.');return post({type:'print',title:p.title,body:p.body})}
@@ -83,25 +75,18 @@ function submit(text){
 function perform(p){
  if(p.device==='printer')return showPaper(p)
  if(p.device==='clock'){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});return tell('Jest godzina '+t)}
- if(!connected())return connectFirst(()=>perform(p))
+ if(!bridged)return useIcon()
  const title=p.action==='ch'?'Kanał '+p.value:p.action==='vol'?'Głośność '+p.value:NAMES[p.action]
- if(bridged){
-  clear();display(title,'Czekaj','Chwileczkę…')
-  timer=setTimeout(()=>tell(RESULTS.fail),75000)
-  return post({type:'cmd',cmd:p.action==='ch'||p.action==='vol'?p.action+p.value:p.action,n:p.value})
- }
- const url=p.action==='ch'?domLink('ch'+p.value):p.action==='vol'?domLink('vol'+p.value):domLink(p.action,p.value)
- clear();ready('Otwórz',title,'Jeśli nic się nie dzieje, dotknij „Otwórz”.',()=>{const u=url;reset();location.href=u})
- timer=setTimeout(()=>reset(),10000)
- location.href=url
+ clear();display(title,'Czekaj','Chwileczkę…')
+ timer=setTimeout(()=>tell(RESULTS.fail),75000)
+ post({type:'cmd',cmd:p.action==='ch'||p.action==='vol'?p.action+p.value:p.action,n:p.value})
 }
-// Skrypt wraca tutaj z wynikiem sprawdzonym na telewizorze. Dozwolone są tylko znane kody.
+// Wyniki ze skryptu, sprawdzone na telewizorze. Dozwolone są tylko znane kody.
 const RESULTS={paper:'Sprawdź drukarkę',noprint:'Nie udało się otworzyć wydruku',ready:'Telewizor połączony. Możesz mówić',on:'Telewizor jest włączony',off:'Telewizor jest wyłączony',sent:'Polecenie wysłane. Spójrz na telewizor',sound:'Telewizor zmienił głośność',mute:'Dźwięk wyłączony',unmute:'Dźwięk włączony',asleep:'Telewizor jest wyłączony. Najpierw go włącz',fail:'Telewizor nie odpowiada. Sprawdź Wi-Fi'}
 function showResult(){
  const r=new URLSearchParams(location.search).get('r')
  if(r===null)return
  history.replaceState(null,'',location.pathname)
- try{localStorage.setItem('dompilot-ok','1')}catch{}
  const ch=r.match(/^ch([1-9]\d{0,2})$/)
  if(ch)reset(IDLE+'.','Jest kanał '+ch[1])
  else if(Object.hasOwn(RESULTS,r))reset(IDLE+'.',RESULTS[r])
@@ -155,7 +140,7 @@ mic.onclick=e=>{
  if(action)return action()
  if(!rec&&!held){start();if(held)setTimeout(release,5000)}
 }
-cancelButton.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();if(already){const next=already;try{localStorage.setItem('dompilot-ok','1')}catch{}reset();if(connected())next()}else if(action)reset();else typeInstead('')}
+cancelButton.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();if(action)reset();else typeInstead('')}
 input.onkeydown=e=>{if(e.key==='Enter'&&action)action()}
 reset();showResult()
 // Treść wydruku podyktowana w Scriptable. Część adresu po # nie trafia na serwer.

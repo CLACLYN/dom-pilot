@@ -1,42 +1,17 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DomPilot • konfiguracja</title>
 <style>body{color-scheme:light dark;margin:24px auto;max-width:540px;padding:0 18px;font:18px/1.45 system-ui;color:CanvasText;background:Canvas}a,button{display:block;font:inherit;background:#14533e;color:white;border:0;text-align:center;border-radius:14px;padding:14px;margin:12px 0}pre{max-height:240px;overflow:auto}h1{font-size:30px}h2{font-size:22px;margin:28px 0 6px}</style>
-<h1>Połącz telewizor</h1>
-<p>Robisz to raz. Na telefonie otwórz tę stronę i przejdź pięć kroków po kolei.</p>
+<h1>Dodaj DomPilota</h1>
+<p>Robisz to raz, na iPhonie. Potem dotykasz ikony, mówisz i gotowe. Żadna inna aplikacja się nie otwiera.</p>
 <h2>1. Telewizor</h2>
-<p>Włącz go pilotem. Otwórz Ustawienia → Sieć i internet → Sieć domowa → Sterowanie IP. Wybierz uwierzytelnianie z kluczem PSK i ustaw własny klucz, inny niż hasło do Wi-Fi. Telefon i telewizor muszą być w tym samym Wi-Fi.</p>
-<h2>2. Aplikacja Scriptable</h2>
-<p>Bez niej telefon nie połączy się z telewizorem. Jest darmowa. Zainstaluj ją i raz otwórz.</p>
-<a href="https://apps.apple.com/app/id1405459188">Pobierz Scriptable</a>
-<h2>3. Kod pilota</h2>
-<button id="copy" disabled>Kopiuj kod pilota</button>
-<p>W Scriptable dotknij +, wklej kod, zmień nazwę na dokładnie <b>DomPilot</b> i zapisz. Jeśli masz tam starszy kod, zastąp go całego.</p>
-<details><summary>Pokaż kod</summary><pre></pre></details>
-<h2>4. Połączenie</h2>
-<a id="connect" href="#">Połącz z telewizorem</a>
-<p id="hint" role="status" hidden><b>Jeśli Safari pokazało „address is invalid”, na telefonie nie ma Scriptable. Wróć do kroku 2.</b></p>
-<p>Zezwól na sieć lokalną, wybierz „Znajdź telewizor” i wpisz klucz PSK. Czekaj na „Połączono z Sony”. Jeśli telewizor był już połączony, a zmieniasz tylko kod, pomiń ten krok.</p>
-<p>Potem otworzy się ekran próbny DomPilota. Możesz go zamknąć.</p>
-<h2>5. Ikona dla babci</h2>
-<p>Dotykasz ikony, mówisz i gotowe. Scriptable się nie otwiera. Ikonę robisz raz w aplikacji <b>Skróty</b> (Shortcuts). Dotknij + i dodaj po kolei trzy czynności:</p>
-<ol>
-<li><b>Dyktuj tekst</b> (Dictate Text). Rozwiń ją i ustaw język <b>polski</b> (Polish) oraz koniec słuchania <b>po pauzie</b> (After Pause).</li>
-<li><b>Uruchom skrypt</b> (Run Script) z aplikacji Scriptable. Wybierz <b>DomPilot</b>, rozwiń i w polu <b>Parametr</b> (Parameter) wstaw <b>Podyktowany tekst</b> (Dictated Text). Jeśli jest przełącznik „Run In App”, wyłącz go.</li>
-<li><b>Odczytaj tekst</b> (Speak Text). Tekstem ma być wynik skryptu, a językiem polski.</li>
-</ol>
-<p>Nazwij skrót DomPilot i wybierz Udostępnij → Do ekranu początkowego. Starsze ikony DomPilota usuń.</p>
+<p>Włącz go pilotem. Otwórz Ustawienia → Sieć i internet → Sieć domowa → Sterowanie IP. Wybierz uwierzytelnianie z kluczem PSK i ustaw własny klucz, inny niż hasło do Wi-Fi. Zapisz też adres IP telewizora. Zwykle jest w Ustawieniach, w szczegółach połączenia Wi-Fi.</p>
+<h2>2. Skrót</h2>
+<a href="DomPilot.shortcut" download>Pobierz DomPilota</a>
+<p>Otwórz pobrany plik (strzałka w pasku Safari albo aplikacja Pliki → Pobrane) i dotknij <b>Dodaj skrót</b> (Add Shortcut). Wpisz adres IP telewizora i klucz PSK. Zostają w Twoich Skrótach, ta strona ich nie widzi.</p>
+<h2>3. Ikona</h2>
+<p>W aplikacji <b>Skróty</b> (Shortcuts) przytrzymaj kafelek DomPilot, wybierz Udostępnij (Share) → <b>Do ekranu początkowego</b> (Add to Home Screen). Starsze ikony DomPilota usuń.</p>
+<h2>4. Pierwszy raz</h2>
+<p>Dotknij ikony i powiedz „ciszej”. iPhone zapyta kilka razy o zgodę: na mikrofon, na stronę claclyn.github.io i na połączenie z telewizorem. Wybieraj <b>Zawsze pozwalaj</b> (Always Allow). Potem już nie pyta.</p>
 <h2>Drukarka</h2>
-<p>Musi obsługiwać AirPrint i być w tym samym Wi-Fi. Powiedz „Wydrukuj listę zakupów, mleko i chleb”, dotknij „Drukuj” i potwierdź. Połączenie z telewizorem nie jest do tego potrzebne.</p>
+<p>Drukowanie działa na <a style="display:inline;background:none;color:LinkText;padding:0" href="./">stronie DomPilota</a>, nie z ikony. Drukarka musi obsługiwać AirPrint i być w tym samym Wi-Fi. Powiedz „Wydrukuj listę zakupów, mleko i chleb”, dotknij „Drukuj” i potwierdź.</p>
 <p>Polecenia idą do telewizora przez lokalne HTTP, więc korzystaj tylko z zaufanego Wi-Fi. Kanały dotyczą tunera telewizora, nie dekodera HDMI.</p>
-<a id="check" href="#">Sprawdź stan telewizora</a>
-<a id="done" href="./">Otwórz pilot w Safari</a>
-<script src="link.js"></script>
-<script>
-document.getElementById('connect').href=domLink('setup')
-document.getElementById('check').href=domLink('status')
-for(const id of ['connect','check'])document.getElementById(id).onclick=()=>setTimeout(()=>{document.getElementById('hint').hidden=false},1500)
-const b=document.getElementById('copy')
-fetch('./DomPilot.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(t=>{
- document.querySelector('pre').textContent=t;b.disabled=false
- b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='Skopiowano'}catch{b.textContent='Skopiuj ręcznie z sekcji Pokaż kod'}}
-}).catch(()=>b.textContent='Połącz się z internetem i odśwież')
-</script></html>
+</html>

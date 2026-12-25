@@ -15,7 +15,7 @@ function display(title,label,detail){
 }
 function clear(){clearTimeout(timer);question=null;action=null;held=false;input.hidden=true;paper.hidden=true;paper.replaceChildren();cancelButton.hidden=true;main.classList.remove('act')}
 function reset(detail=HINT,title='Przytrzymaj i mów'){clear();display(title,'Mów',detail)}
-function tell(text){reset('Przytrzymaj i mów.',text);speak(text)}
+function tell(text,heard=''){reset(heard?'Usłyszałem: „'+heard.slice(0,80)+'”':'Przytrzymaj i mów.',text);speak(text)}
 function askFor(q){clear();question=q;display(q.text,'Mów','Przytrzymaj i odpowiedz.');speak(q.text);timer=setTimeout(()=>reset(),120000)}
 function ready(label,title,detail,run){action=run;cancelButton.hidden=false;main.classList.add('act');display(title,label,detail)}
 function typeInstead(why='Mikrofon nie działa.'){
@@ -39,7 +39,7 @@ const NAMES={on:'Włączam telewizor',off:'Wyłączam telewizor',mute:'Wyłącza
 function submit(text){
  const p=window.domPlan(text,question)
  if(p.ask)return askFor(p.ask)
- if(p.say)return tell(p.say)
+ if(p.say)return tell(p.say,text.trim())
  if(p.device==='printer')return showPaper(p)
  if(p.device==='clock'){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});return tell('Jest godzina '+t)}
  const title=p.action==='ch'?'Kanał '+p.value:p.action==='vol'?'Głośność '+p.value:NAMES[p.action]
@@ -109,4 +109,8 @@ mic.onclick=e=>{
 cancelButton.onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();reset()}
 input.onkeydown=e=>{if(e.key==='Enter'&&action)action()}
 reset();showResult()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker' in navigator){
+ // Nowa wersja wchodzi od razu, o ile nikt właśnie nie korzysta z pilota.
+ if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rec&&!action&&!question)location.reload()})
+ navigator.serviceWorker.register('./sw.js').catch(()=>{})
+}

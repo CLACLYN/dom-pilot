@@ -101,6 +101,19 @@ const STATION=/\b(tvp|tvn|polsat|trwam|puls|eurosport|ttv|discovery|canal|stopkl
 const SOUND=/glos|cich|cisz|scisz|slysz|slych|halas|dzwiek|foni|hucz|rycz|uszy/
 const WATCH=/\b(kanal|program|tv|oglad|pooglad|obejrz|popatrz|zobacz|przelacz|wlacz|odpal|ustaw|daj|pokaz|pusc|wrzuc|wybierz|zmien|leci)/
 const LABEL={on:'Włączyć telewizor?',off:'Wyłączyć telewizor?',up:'Zrobić głośniej?',down:'Zrobić ciszej?',mute:'Wyłączyć dźwięk?',unmute:'Włączyć dźwięk?',status:'Sprawdzić telewizor?'}
+// Włączanie i wyłączanie całego telewizora. Każde słowo musi być znane, żeby „wyłącz napisy” nie wyłączyło ekranu.
+const FILLER=/^(?:sie|mi|nam|mu|jej|prosze|w|na|o|salon|salonie|pokoju|duzym|dziadkowi|babci|mamie|tacie|dompilot\w*|pilot|pilocie|hej|halo|no|wez|ten|ta|to|teraz|juz|od|razu|szybko|czy|moze|mozesz|moglbys|moglabys|chce|chcialbym|chcialabym|zeby|zebys|aby|abys|niech|ma|tv|ekran)$/
+const WISH=/\b(?:zeby\w*|aby\w*|niech)\b|laczyla?by/
+function power(s){
+ let action=null,target=false
+ for(const w of s.split(' ')){
+  const m=w.match(/^(?:(wlacz|zalacz|odpal|uruchom|zapal)|(wylacz|zgas))(?:yc|ic|enie|ony|a|y|yl|yla|ylo|il|ila|ylbys|ylabys|ilbys|ilabys)?$/)
+  if(m){const a=m[1]?'on':'off';if(action&&action!==a)return null;action=a;if(/(?:yl|il)(?:a|o)?$/.test(w)&&!WISH.test(s))return null}
+  else if(!FILLER.test(w))return null
+  if(/^(?:tv|ekran|salon|sie)$/.test(w))target=true
+ }
+ return target?action:null
+}
 const UNKNOWN='Nie rozumiem. Powiedz to inaczej.'
 
 function withNumber(s){
@@ -137,13 +150,15 @@ function plan(text,question=null){
  }
  if(/druk/.test(s)&&/\btv\b|\bkanal/.test(s))return say('Powiedz jedną rzecz naraz.')
  if(FOREIGN.test(s))return say('Umiem obsłużyć tylko telewizor i wydruk.')
- if(/^czy\b.*\btv\b.*(?:wlaczon|wylaczon|dziala|chodzi|gra\b)/.test(s))return tv('status')
+ if(/^czy\b.*\btv\b.*(?:wlaczon|wylaczon|wlaczyl|wylaczyl|dziala|chodzi|gra\b)/.test(s))return tv('status')
+ const simple=power(s)
+ if(simple)return tv(simple)
+ if(/\b(?:wlaczyl|wylaczyl|zgasil)/.test(s)&&!WISH.test(s))return say(UNKNOWN)
  const on=/\b(?:wlacz|odpal|uruchom|zapal|zalacz)\w*/.test(s),off=/\b(?:wylacz|zgas|pogas)\w*/.test(s)
  if(on&&off)return say('Powiedz jedną rzecz naraz.')
  const level=s.match(/\bglosnosc(?: tv)?(?: na)? (\d+)\b/)
  if(level&&!LATER.test(s))return Number(level[1])<=50?tv('vol',Number(level[1])):say('Głośność mogę ustawić najwyżej na 50.')
  if(/^(?:prosze )?(?:wlacz|wylacz|odpal|uruchom|zgas)(?: (?:to|go|cos|tamto|prosze))*$/.test(s))return ask('target',off?'Co wyłączyć?':'Co włączyć?',{action:off?'off':'on'})
- if(/\bw[ly]\w*laczyl\w*|\bwlaczyl\w*/.test(s))return say(UNKNOWN)
  if(s==='cicho')return ask('confirm',LABEL.down,{then:tv('down',1)})
  const {intent,score}=classify(text)
  if(intent==='other'||score<.45)return say(UNKNOWN)

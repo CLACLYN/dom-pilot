@@ -51,5 +51,15 @@ const good=held.filter(([s,y])=>classify(s).intent===y).length
 assert.ok(good/held.length>=.9,'Klasyfikator: '+good+'/'+held.length)
 for(const [s,y] of held)if(y==='other')assert.equal(short(plan(s)),'say',s)
 assert.equal(short(plan('Wyłączyłem telewizor')),'say');assert.equal(short(plan('Cicho')),'ask:confirm')
+// Różne sposoby włączania i wyłączania telewizora
+const forms={
+ 'tv:on':['Żeby telewizor się włączył','Chcę, żeby telewizor się włączył','Telewizor włącz się','Włącz się','Telewizorze, włącz się','Niech się telewizor włączy','Chciałbym, żebyś włączył telewizor','Włączyłbyś telewizor?','Włącz telewizor w salonie','Włącz salon','Dompilot włącz telewizor','Włącz telewizor dziadkowi','Włączenie telewizora','Włącz ekran','Turn on the TV'],
+ 'tv:off':['Żeby telewizor się wyłączył','Wyłącz się','Wyłączyłbyś telewizor?','Chciałbym, żebyś wyłączył telewizor','Wyłącz telewizor w salonie','Niech telewizor się wyłączy','Wyłącz ekran'],
+ 'tv:status':['Czy telewizor się włączył?'],
+ say:['Wyłączyłem telewizor','Włączyłam telewizor','Telewizor sam się włączył','Dziadek włączył telewizor','Kto włączył telewizor?','Nie chcę, żeby telewizor się włączył','Wyłącz telewizor i włącz telewizor','Wyłącz telewizor jutro']
+}
+for(const [want,list] of Object.entries(forms))for(const s of list)assert.equal(short(plan(s)),want,s)
+for(const s of ['Wyłącz napisy w telewizorze','Wyłącz dźwięk w telewizorze'])assert.notEqual(short(plan(s)),'tv:off',s)
+console.log(Object.values(forms).flat().length+2,'power phrase tests passed')
 console.log('klasyfikator',good+'/'+held.length)
 console.log(Object.keys(cases).length+17,'plan tests passed')

@@ -1,23 +1,35 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DomPilot • konfiguracja</title>
-<style>body{color-scheme:light dark;margin:24px auto;max-width:540px;padding:0 18px;font:18px/1.45 system-ui;color:CanvasText;background:Canvas}a,button{display:block;font:inherit;background:#14533e;color:white;border:0;text-align:center;border-radius:14px;padding:14px;margin:12px 0}pre{max-height:240px;overflow:auto}h1{font-size:30px}</style>
-<h1>Przygotuj pilot dla bliskich</h1>
-<p>1. Włącz Sony BRAVIA pilotem. Połącz iPhone i telewizor z tym samym domowym Wi-Fi. W telewizorze otwórz Ustawienia → Sieć i internet → Sieć domowa → Sterowanie IP. W uwierzytelnianiu wybierz opcję z kluczem PSK i ustaw własny klucz. Włącz też zdalne uruchamianie. Nazwy zależą od modelu.</p>
-<p>2. Zainstaluj Scriptable i skopiuj kod pilota. Bez tej aplikacji Safari pokaże „address is invalid” i telewizor nie zareaguje.</p>
+<style>body{color-scheme:light dark;margin:24px auto;max-width:540px;padding:0 18px;font:18px/1.45 system-ui;color:CanvasText;background:Canvas}a,button{display:block;font:inherit;background:#14533e;color:white;border:0;text-align:center;border-radius:14px;padding:14px;margin:12px 0}pre{max-height:240px;overflow:auto}h1{font-size:30px}h2{font-size:22px;margin:28px 0 6px}</style>
+<h1>Połącz telewizor</h1>
+<p>Robisz to raz. Na telefonie otwórz tę stronę i przejdź pięć kroków po kolei.</p>
+<h2>1. Telewizor</h2>
+<p>Włącz go pilotem. Otwórz Ustawienia → Sieć i internet → Sieć domowa → Sterowanie IP. Wybierz uwierzytelnianie z kluczem PSK i ustaw własny klucz, inny niż hasło do Wi-Fi. Telefon i telewizor muszą być w tym samym Wi-Fi.</p>
+<h2>2. Aplikacja Scriptable</h2>
+<p>Bez niej telefon nie połączy się z telewizorem. Jest darmowa. Zainstaluj ją i raz otwórz.</p>
 <a href="https://apps.apple.com/app/id1405459188">Pobierz Scriptable</a>
-<button id="copy" disabled>Kopiuj kod pilota</button><details><summary>Pokaż kod</summary><pre></pre></details>
-<p>3. W Scriptable wybierz +, wklej kod, nazwij skrypt dokładnie DomPilot i uruchom. Zezwól na dostęp do sieci lokalnej. Potem dotknij „Ustaw lub usuń połączenie” i „Znajdź telewizor”. Klucz PSK wpisz tylko w Scriptable. Nie używaj hasła Wi-Fi. Dane zostaną zapisane w pęku kluczy po odpowiedzi TV. Sterowanie używa lokalnego HTTP. Korzystaj tylko w zaufanej sieci domowej.</p>
-<a id="connect" href="#">Ustaw lub usuń połączenie</a>
+<h2>3. Kod pilota</h2>
+<button id="copy" disabled>Kopiuj kod pilota</button>
+<p>W Scriptable dotknij +, wklej kod, zmień nazwę na dokładnie <b>DomPilot</b> i zapisz. Jeśli masz tam starszy kod, zastąp go całego.</p>
+<details><summary>Pokaż kod</summary><pre></pre></details>
+<h2>4. Połączenie</h2>
+<a id="connect" href="#">Połącz z telewizorem</a>
+<p id="hint" role="status" hidden><b>Jeśli Safari pokazało „address is invalid”, na telefonie nie ma Scriptable. Wróć do kroku 2.</b></p>
+<p>Zezwól na sieć lokalną, wybierz „Znajdź telewizor” i wpisz klucz PSK. Czekaj na „Połączono z Sony”.</p>
+<a id="done" href="./">Widzę „Połączono z Sony”</a>
+<h2>5. Ikona</h2>
+<p>W pilocie wybierz Udostępnij → Do ekranu początkowego. Najlepiej wyłącz przełącznik „Otwórz jako aplikację internetową”. Jeśli zostanie włączony, wejdź z tej ikony na tę stronę jeszcze raz i powtórz krok 4.</p>
+<h2>Drukarka</h2>
+<p>Musi obsługiwać AirPrint i być w tym samym Wi-Fi. Powiedz „Wydrukuj listę zakupów, mleko i chleb”, dotknij „Drukuj” i potwierdź. Połączenie z telewizorem nie jest do tego potrzebne.</p>
+<p>Polecenia idą do telewizora przez lokalne HTTP, więc korzystaj tylko z zaufanego Wi-Fi. Kanały dotyczą tunera telewizora, nie dekodera HDMI.</p>
 <a id="check" href="#">Sprawdź stan telewizora</a>
-<p>Zrób to w Safari, w tym samym, w którym będzie używany pilot. Ustawienie połączenia zapamięta tego pilota i nie będzie pytać przy każdym poleceniu. Jeśli później znów zacznie pytać, powtórz ten krok.</p>
-<p>4. Otwórz pilot poniżej. Wybierz Udostępnij → Do ekranu początkowego. Jeśli iPhone pokaże przełącznik „Otwórz jako aplikację internetową”, wyłącz go. W zwykłym Safari mikrofon działa pewniej. Przytrzymaj mikrofon, powiedz „Która godzina?” i zezwól na mikrofon. Mowę może rozpoznawać usługa internetowa Apple.</p>
-<p>5. Powiedz „Chciałbym obejrzeć piąty kanał”. Kanały dotyczą tunera telewizora, nie osobnego dekodera HDMI. Wybudzanie wymaga zgodnego modelu.</p>
-<p>6. Drukarka musi obsługiwać AirPrint i być w tym samym Wi-Fi. Powiedz „Wydrukuj listę zakupów, mleko i chleb”, dotknij „Drukuj”, wybierz drukarkę i potwierdź. iPhone wymaga tego potwierdzenia.</p>
 <a href="./">Otwórz pilot</a>
 <script src="link.js"></script>
 <script>
 document.getElementById('connect').href=domLink('setup')
 document.getElementById('check').href=domLink('status')
-const b=document.querySelector('button')
+for(const id of ['connect','check'])document.getElementById(id).onclick=()=>setTimeout(()=>{document.getElementById('hint').hidden=false},1500)
+document.getElementById('done').onclick=()=>{try{localStorage.setItem('dompilot-ok','1')}catch{}}
+const b=document.getElementById('copy')
 fetch('./DomPilot.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(t=>{
  document.querySelector('pre').textContent=t;b.disabled=false
  b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='Skopiowano'}catch{b.textContent='Skopiuj ręcznie z sekcji Pokaż kod'}}

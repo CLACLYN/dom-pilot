@@ -1,4 +1,4 @@
-const VERSION=6,CACHE='dompilot-v'+VERSION
+const VERSION=7,CACHE='dompilot-v'+VERSION
 const files=['./','index.html','setup.html','app.js','commands.js','content.js','model.js','link.js','DomPilot.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^dompilot-v\d+$/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))

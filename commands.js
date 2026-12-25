@@ -43,7 +43,21 @@ function digits(s){
  }
  flush();return out.join(' ')
 }
-const prepare=text=>digits(clean(text)).replace(/\b(telewiz\w*|tv|television|bravi\w*|sony|odbiornik\w*)\b/g,'tv')
+// Literówki w najważniejszych słowach. Poprawiamy tylko słowa spoza listy, różniące się jedną literą.
+const VOCAB=['telewizor','telewizje','wlacz','wylacz','glosniej','ciszej','kanal','program','wycisz','dzwiek','youtube','netflix','przelacz','godzina','uruchom','podglosnij','przycisz']
+function close(a,b){
+ if(Math.abs(a.length-b.length)>1)return false
+ let i=0,j=0;while(i<a.length&&a[i]===b[i])i++
+ let x=a.length,y=b.length;while(x>i&&y>i&&a[x-1]===b[y-1]){x--;y--}
+ return x-i<=1&&y-i<=1||x-i===2&&y-i===2&&a[i]===b[i+1]&&a[i+1]===b[i]
+}
+function fix(w){
+ w=w.replace(/^w(y?)l[ao]n?cz/,'w$1lacz').replace(/^zcisz/,'scisz')
+ if(w.length<5||VOCAB.some(v=>w.startsWith(v)))return w
+ const near=VOCAB.filter(v=>close(w,v))
+ return near.length===1?near[0]:w
+}
+const prepare=text=>digits(clean(text).split(' ').map(fix).join(' ').replace(/\b(?:you ?tub\w*|jutub\w*|jutiub\w*|ju tub\w*)\b/g,'youtube').replace(/\b(?:netfli\w*|net flix\w*)\b/g,'netflix').replace(/\bha ?de ?em ?i\b/g,'hdmi')).replace(/\b(telewiz\w*|tv|television|bravi\w*|sony|odbiornik\w*)\b/g,'tv')
 
 // Cechy klasyfikatora: słowa, pary słów i fragmenty słów.
 function features(text){
@@ -53,9 +67,17 @@ function features(text){
  return [...set]
 }
 let weights
+// Scriptable nie ma atob.
+function decode(text){
+ const abc='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',map={},out=[]
+ for(let i=0;i<64;i++)map[abc[i]]=i
+ let bits=0,n=0
+ for(const c of text){if(c==='=')break;bits=bits<<6|map[c];n+=6;if(n>=8){n-=8;out.push(bits>>n&255)}bits&=(1<<n)-1}
+ return out
+}
 function classify(text){
  const m=node?require('./model'):window.domModel
- weights||=Int8Array.from(atob(m.weights),c=>c.charCodeAt(0))
+ weights||=Int8Array.from(decode(m.weights))
  const f=features(text),K=m.labels.length,z=[...m.bias],n=m.scale/Math.sqrt(f.length||1)
  for(const i of f)for(let k=0;k<K;k++)z[k]+=weights[i*K+k]*n
  const top=Math.max(...z),e=z.map(v=>Math.exp(v-top)),sum=e.reduce((a,b)=>a+b),best=e.indexOf(1)
@@ -114,8 +136,27 @@ function power(s){
  }
  return target?action:null
 }
-const UNKNOWN='Nie rozumiem. Powiedz to inaczej.'
+const UNKNOWN='Nie rozumiem. Powiedz na przykład: włącz telewizor.'
 
+// Aplikacje, źródła i odtwarzanie. Odpowiadają przyciskom zwykłego pilota Sony.
+function button(s){
+ const off=/\b(?:wylacz|zgas|zamknij|wyjdz)\w*/.test(s)
+ if(/\b(?:youtube|netflix)\b/.test(s))return tv(off?'home':/youtube/.test(s)?'youtube':'netflix')
+ if(/\bhdmi\b/.test(s)){
+  if(off)return tv('home')
+  const n=(s.match(/\bhdmi (?:numer )?(\d+)\b/)||[])[1]
+  return n>=1&&n<=4?tv('hdmi'+n):say('Powiedz na przykład: włącz HDMI 1.')
+ }
+ const rest='(?: (?:mi|prosze|kanal|program|na|film|to|tv|w|teraz))*$'
+ const is=list=>new RegExp('^(?:(?:prosze|przelacz|wlacz|zmien|daj|pokaz|na|zrob|kanal|program) )*(?:'+list+')'+rest).test(s)
+ if(is('nastepn\\w*|kolejn\\w*|kanal wyzej|wyzej'))return tv('next')
+ if(is('poprzedni\\w*|kanal nizej|nizej'))return tv('prev')
+ if(is('pauz\\w*|zapauzuj|zatrzymaj|wstrzymaj'))return tv('pause')
+ if(is('wznow|odtwarzaj|odtworz|kontynuuj|play|graj dalej|pusc dalej|dalej'))return tv('play')
+ if(is('ekran glowny|menu glowne|strona glowna|menu|pulpit'))return tv('home')
+ if(is('wroc|cofnij|powrot|wstecz'))return tv('back')
+ return null
+}
 function withNumber(s){
  const all=s.match(/\b\d+\b/g)||[]
  if(all.length!==1)return askChannel(all.length?'Podaj jeden numer kanału.':undefined)
@@ -142,13 +183,15 @@ function plan(text,question=null){
  const print=parsePrint(text)
  if(print)return print
  if(NEG.test(s))return say('Dobrze, nic nie robię.')
+ if(/druk/.test(s)&&/\btv\b|\bkanal/.test(s))return say('Powiedz jedną rzecz naraz.')
+ const press=button(s)
+ if(press)return LATER.test(s)?say('Umiem zrobić to tylko od razu.'):press
  const rule=interpret(text)
  if(rule){
   if(rule==='time')return {device:'clock',action:'time'}
   if(rule.startsWith('ch'))return tv('ch',Number(rule.slice(2)))
   return rule==='up'||rule==='down'?volume(rule,s):tv(rule)
  }
- if(/druk/.test(s)&&/\btv\b|\bkanal/.test(s))return say('Powiedz jedną rzecz naraz.')
  if(FOREIGN.test(s))return say('Umiem obsłużyć tylko telewizor i wydruk.')
  if(/^czy\b.*\btv\b.*(?:wlaczon|wylaczon|wlaczyl|wylaczyl|dziala|chodzi|gra\b)/.test(s))return tv('status')
  const simple=power(s)
@@ -161,7 +204,7 @@ function plan(text,question=null){
  if(/^(?:prosze )?(?:wlacz|wylacz|odpal|uruchom|zgas)(?: (?:to|go|cos|tamto|prosze))*$/.test(s))return ask('target',off?'Co wyłączyć?':'Co włączyć?',{action:off?'off':'on'})
  if(s==='cicho')return ask('confirm',LABEL.down,{then:tv('down',1)})
  const {intent,score}=classify(text)
- if(intent==='other'||score<.45)return say(UNKNOWN)
+ if(intent==='other'||score<.3)return say(UNKNOWN)
  if(intent==='time')return score>.7&&/godzin|czas|zegar|ktora/.test(s)?{device:'clock',action:'time'}:say(UNKNOWN)
  if(intent==='print')return /druk|papier|kart/.test(s)?askPrint():say(UNKNOWN)
  if(LATER.test(s)||/\bo \d+\b/.test(s)&&!SOUND.test(s))return say('Umiem zrobić to tylko od razu.')
@@ -174,7 +217,7 @@ function plan(text,question=null){
  if((intent==='on'||intent==='off')&&!/\b(tv|ekran|oglad|pooglad|obejrz|film|wiadomosci|serial|mecz|bajk)/.test(s))return say(UNKNOWN)
  if(/^(up|down|mute|unmute)$/.test(intent)&&!SOUND.test(s))return say(UNKNOWN)
  const result=intent==='up'||intent==='down'?volume(intent,s):tv(intent)
- return score<.7?ask('confirm',LABEL[intent],{then:result}):result
+ return score<.6?ask('confirm',LABEL[intent],{then:result}):result
 }
 
 const api=Object.assign(interpret,{interpret,plan,classify,features,prepare,DIM})

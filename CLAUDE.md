@@ -22,7 +22,7 @@ To jedyny projekt. Pracuj bezpośrednio w katalogu zawierającym ten plik, na ma
 - https://github.com/CLACLYN/dom-pilot
 - README.md opisuje uruchamianie. Poniżej znajduje się szczegółowy stan przekazania. Prywatne uwagi właściciela, jeśli są dostępne, leżą lokalnie w CLAUDE.local.md.
 
-## Stan bieżący • wersja 5 (2026-12-25)
+## Stan bieżący • wersja 6 (2026-12-25)
 
 Gotowe w kodzie: plan poleceń z dopytywaniem (`plan` w commands.js), lokalny klasyfikator intencji (model.js, nauka w tools/train.cjs), druk przez AirPrint z podglądem, skrypt Sony ze sprawdzaniem wyniku i zaufanym kluczem (link.js), wykrywanie telewizora w konfiguracji. Manifest ma `display: browser`, bo rozpoznawanie mowy w trybie samodzielnym na iOS bywa zawodne. Opis w README.md. Nie sprawdzono na iPhonie, Sony ani drukarce. Sekcja poniżej jest historyczna, opisuje wersję 2.
 

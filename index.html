@@ -11,15 +11,15 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0b211d;--ink:#f3fff2;--ring:#306f5b;--live:#e78d76}}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);margin:0;text-align:center;font:22px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:clamp(28px,6vh,60px)}
+main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:clamp(20px,4.5vh,50px)}
 h1{font-size:clamp(32px,8vw,42px);line-height:1.15;letter-spacing:-1px;margin:0}
-button{color:white;background:#104c3e;border:0;border-radius:50%;width:min(65vw,37vh,275px);aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:8px;font-family:inherit;font-weight:bold;font-size:26px;box-shadow:0 0 0 13px var(--ring),0 8px 34px #143d3422;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{color:white;background:#104c3e;border:0;border-radius:50%;width:min(65vw,34vh,275px);aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:8px;font-family:inherit;font-weight:bold;font-size:26px;box-shadow:0 0 0 13px var(--ring),0 8px 34px #143d3422;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button>*{pointer-events:none}svg{width:clamp(62px,22vw,96px);color:#d2ffab}
 button.live{background:#9e291c;box-shadow:0 0 0 14px var(--live)}button.live svg{color:white}
 p{margin:0;max-width:330px;min-height:3em;font-weight:500;overflow-wrap:anywhere}
 input{font:inherit;width:100%;max-width:330px;padding:12px;border:2px solid #104c3e;border-radius:12px}
 #cancel{all:unset;font-weight:bold;padding:12px 28px;border:2px solid currentColor;border-radius:14px;cursor:pointer}#cancel:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-[hidden]{display:none!important}
+#cancel{font-size:20px;padding:9px 26px}[hidden]{display:none!important}
 #paper{width:100%;max-width:360px;max-height:28vh;overflow:auto;background:#fff;color:#111;text-align:left;padding:16px 20px;border-radius:8px;box-shadow:0 1px 8px #0003;overflow-wrap:anywhere;white-space:pre-wrap}
 #paper h2{font-size:1.2em;margin:0 0 .4em}#paper ul{margin:0;padding-left:1.2em}
 main.act{gap:clamp(15px,3.5vh,40px)}main.act #mic{width:min(46vw,24vh,200px);box-shadow:0 0 0 9px var(--ring)}main.act #mic svg{display:none}main.act p{min-height:0}
@@ -30,7 +30,7 @@ main.act{gap:clamp(15px,3.5vh,40px)}main.act #mic{width:min(46vw,24vh,200px);box
 <section id="paper" aria-label="Podgląd wydruku" hidden></section>
 <button id="mic" aria-label="Przytrzymaj i mów"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg><span>Mów</span></button>
 <p id="msg" role="status">Na przykład „Włącz telewizor<br>i ustaw kanał piąty”.</p>
-<input id="text" hidden placeholder="Tutaj" aria-label="Polecenie" enterkeyhint="send">
+<input id="text" hidden placeholder="Włącz telewizor" autocomplete="off" aria-label="Polecenie" enterkeyhint="send">
 <button id="cancel" hidden>Anuluj</button>
 </main>
 <script src="content.js"></script><script src="model.js"></script><script src="commands.js"></script><script src="link.js"></script><script src="app.js"></script>

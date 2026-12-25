@@ -57,7 +57,7 @@ function fix(w){
  const near=VOCAB.filter(v=>close(w,v))
  return near.length===1?near[0]:w
 }
-const prepare=text=>digits(clean(text).split(' ').map(fix).join(' ').replace(/\b(?:you ?tub\w*|jutub\w*|jutiub\w*|ju tub\w*)\b/g,'youtube').replace(/\b(?:netfli\w*|net flix\w*)\b/g,'netflix').replace(/\bha ?de ?em ?i\b/g,'hdmi')).replace(/\b(telewiz\w*|tv|television|bravi\w*|sony|odbiornik\w*)\b/g,'tv')
+const prepare=text=>digits(clean(text).split(' ').map(fix).join(' ').replace(/\b(?:you ?t[iuj]*[bp]\w*|[jy][ouw]* ?t[ijy]*[uoa][bp]\w*|yt|y t|[iy]grek te)\b/g,'youtube').replace(/\b(?:netfli\w*|net ?fl?i[kx]\w*|net flix\w*)\b/g,'netflix').replace(/\bha ?de ?em ?i\b/g,'hdmi')).replace(/\b(telewiz\w*|telk[aeiu]|tele|telepudl\w*|plazm\w*|tv|television|bravi\w*|sony|odbiornik\w*)\b/g,'tv')
 
 // Cechy klasyfikatora: słowa, pary słów i fragmenty słów.
 function features(text){
@@ -121,7 +121,7 @@ const LATER=/\b(jutro|pojutrze|wieczorem|pozniej|rano)\b|\b(?:za|po) (?:\d+ |pol
 const FOREIGN=/\b(swiatl|lamp|radi[oa]|pralk|laptop|komputer|muzyk|odkurzacz|piekarnik|ogrzewan|czajnik|zmywark|klimatyz|drzwi|rolet|zelazk|kuchenk|budzik|minutnik)/
 const STATION=/\b(tvp|tvn|polsat|trwam|puls|eurosport|ttv|discovery|canal|stopklatk|republik|kultur)\w*/
 const SOUND=/glos|cich|cisz|scisz|slysz|slych|halas|dzwiek|foni|hucz|rycz|uszy/
-const WATCH=/\b(kanal|program|tv|oglad|pooglad|obejrz|popatrz|zobacz|przelacz|wlacz|odpal|ustaw|daj|pokaz|pusc|wrzuc|wybierz|zmien|leci)/
+const WATCH=/\b(kanal|program|tv|oglad|pooglad|obejrz|popatrz|zobacz|przelacz|wlacz|odpal|ustaw|daj|pokaz|pusc|wrzuc|wybierz|zmien|leci|dawaj)/
 const LABEL={on:'Włączyć telewizor?',off:'Wyłączyć telewizor?',up:'Zrobić głośniej?',down:'Zrobić ciszej?',mute:'Wyłączyć dźwięk?',unmute:'Włączyć dźwięk?',status:'Sprawdzić telewizor?'}
 // Włączanie i wyłączanie całego telewizora. Każde słowo musi być znane, żeby „wyłącz napisy” nie wyłączyło ekranu.
 const FILLER=/^(?:sie|mi|nam|mu|jej|prosze|w|na|o|salon|salonie|pokoju|duzym|dziadkowi|babci|mamie|tacie|dompilot\w*|pilot|pilocie|hej|halo|no|wez|ten|ta|to|teraz|juz|od|razu|szybko|czy|moze|mozesz|moglbys|moglabys|chce|chcialbym|chcialabym|zeby|zebys|aby|abys|niech|ma|tv|ekran)$/
@@ -138,10 +138,52 @@ function power(s){
 }
 const UNKNOWN='Nie rozumiem. Powiedz na przykład: włącz telewizor.'
 
+// Domyślanie się. Zgadnięte polecenie wykonujemy dopiero po „Tak”.
+const SURE=(text,then)=>ask('confirm',text,{then})
+const SMALL=/^(?:mi|nam|prosze|to|ten|ta|na|w|wlacz|odpal|uruchom|otworz|pusc|daj|dawaj|pokaz|przelacz|zrob|chce|teraz|babci|dziadkowi|no|hej)$/
+const GUESS=[
+ ['youtube','Włączyć YouTube?',['youtube','jutub','jutube','jutjub','tjub','filmiki']],
+ ['netflix','Włączyć Netflix?',['netflix','netfliks']],
+ ['on','Włączyć telewizor?',['telewizor','telewizja','telewizorek']],
+ ['up','Zrobić głośniej?',['glosniej','podglosnij','poglosnij']],
+ ['down','Zrobić ciszej?',['ciszej','przycisz','scisz']],
+ ['next','Następny kanał?',['nastepny','nastepny kanal']],
+ ['prev','Poprzedni kanał?',['poprzedni','poprzedni kanal']],
+ ['pause','Zatrzymać film?',['pauza','zatrzymaj']]
+]
+function distance(a,b){
+ let row=[...Array(b.length+1).keys()]
+ for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}
+ return row[b.length]
+}
+function guess(s){
+ const w=s.split(' ').filter(x=>!SMALL.test(x)),t=w.join(' ')
+ if(w.length>2||t.length<4)return null
+ let best=null,top=.69
+ for(const [action,text,list] of GUESS)for(const v of list){const like=1-distance(t,v)/Math.max(t.length,v.length);if(like>top){top=like;best=SURE(text,action==='up'||action==='down'?tv(action,1):tv(action))}}
+ return best
+}
+// Potoczne zdania, z których wynika, o co chodzi.
+const HEAR='(?:ja|babcia|dziadek|nic|juz|prawie|wcale|w ogole|wogole|dobrze|go|tego|tv|dzwieku|glosu|co mowia|co oni mowia|znowu|dalej|tu)'
+const DEAF=new RegExp('^(?:'+HEAR+' )*nie (?:'+HEAR+' )*(?:do)?sl[yu](?:sz|ch)\\w*(?: '+HEAR+')*$')
+function hint(s){
+ if(DEAF.test(s))return tv('up',1)
+ if(NEG.test(s))return null
+ if(/\bfilmik/.test(s))return SURE('Włączyć YouTube?',tv('youtube'))
+ if(/^(?:tv )?(?:glos|glosnosc|dzwiek)(?: tv)?$/.test(s))return ask('level','Głośniej czy ciszej?')
+ if(/^(?:dobranoc|(?:(?:ja|babcia|dziadek|juz|my) )*(?:ide|idzie|idziemy|klade sie)(?: juz)? spac)$/.test(s))return SURE('Wyłączyć telewizor?',tv('off'))
+ if(/^(?:nudzi mi sie|nudno(?: mi)?|(?:pusc|pokaz|daj)(?: mi| nam)? cos(?: prosze)?)$/.test(s))return SURE('Włączyć telewizor?',tv('on'))
+ if(/\bucisz\w*/.test(s))return SURE('Zrobić ciszej?',tv('down',1))
+ if(/\b(?:dekoder|playstation|konsol|ps ?4|ps ?5)/.test(s))return say('Powiedz na przykład: włącz HDMI 1.')
+ return null
+}
+
 // Aplikacje, źródła i odtwarzanie. Odpowiadają przyciskom zwykłego pilota Sony.
 function button(s){
  const off=/\b(?:wylacz|zgas|zamknij|wyjdz)\w*/.test(s)
  if(/\b(?:youtube|netflix)\b/.test(s))return tv(off?'home':/youtube/.test(s)?'youtube':'netflix')
+ // Samo „ty” to najczęściej niedosłyszane „YT”. W dłuższym zdaniu nic nie znaczy.
+ if(/^(?:(?:wlacz|odpal|uruchom|otworz|pusc|daj|dawaj|pokaz|przelacz|mi|nam|prosze|na|tv|i|to) )*(?:ty|t y|tube|tuba|tjub|tiub)(?: (?:mi|prosze|teraz))*$/.test(s))return tv('youtube')
  if(/\bhdmi\b/.test(s)){
   if(off)return tv('home')
   const n=(s.match(/\bhdmi (?:numer )?(\d+)\b/)||[])[1]
@@ -176,12 +218,14 @@ function plan(text,question=null){
   const no=/^(?:anuluj\w*|nic|nie|stop|nie trzeba|niewazne|rezygnuje|nie chce|juz nic|nie dziekuje|dziekuje nie|dziekuje)$/.test(s)
   if(no)return say(question.id==='print'?'Dobrze, nie drukuję.':'Dobrze, nic nie robię.')
   if(question.id==='print')return parsePrint(text,question.title)||paperOf(question.title,text)||askPrint(question.text,question.title)
-  if(question.id==='confirm'&&/^(?:tak|no|no tak|tak prosze|prosze|dobrze|oczywiscie|jasne|poprosze)\b/.test(s)&&!NEG.test(s))return question.then
+  if(question.id==='confirm'&&/^(?:tak|ta|no|no tak|tak prosze|prosze|dobrze|oczywiscie|jasne|poprosze|pewnie|mhm|aha|okej|okay|ok|zgadza sie|o to chodzi)\b/.test(s)&&!NEG.test(s))return question.then
   if(question.id==='channel'&&!NEG.test(s)&&!STATION.test(s)&&!LATER.test(s)&&/^(?:(?:na|kanal\w*|program\w*|numer|to|jest|ma|chyba|prosze) )*\d+(?: (?:kanal\w*|program\w*|prosze))*$/.test(s))return withNumber(s)
   if(question.id==='target'&&/^(?:(?:ten|ta|no|prosze) )*tv(?: prosze)?$/.test(s))return tv(question.action)
  }
  const print=parsePrint(text)
  if(print)return print
+ const meant=hint(s)
+ if(meant)return LATER.test(s)?say('Umiem zrobić to tylko od razu.'):meant
  if(NEG.test(s))return say('Dobrze, nic nie robię.')
  if(/druk/.test(s)&&/\btv\b|\bkanal/.test(s))return say('Powiedz jedną rzecz naraz.')
  const press=button(s)
@@ -204,7 +248,7 @@ function plan(text,question=null){
  if(/^(?:prosze )?(?:wlacz|wylacz|odpal|uruchom|zgas)(?: (?:to|go|cos|tamto|prosze))*$/.test(s))return ask('target',off?'Co wyłączyć?':'Co włączyć?',{action:off?'off':'on'})
  if(s==='cicho')return ask('confirm',LABEL.down,{then:tv('down',1)})
  const {intent,score}=classify(text)
- if(intent==='other'||score<.3)return say(UNKNOWN)
+ if(intent==='other'||score<.3)return !LATER.test(s)&&guess(s)||say(UNKNOWN)
  if(intent==='time')return score>.7&&/godzin|czas|zegar|ktora/.test(s)?{device:'clock',action:'time'}:say(UNKNOWN)
  if(intent==='print')return /druk|papier|kart/.test(s)?askPrint():say(UNKNOWN)
  if(LATER.test(s)||/\bo \d+\b/.test(s)&&!SOUND.test(s))return say('Umiem zrobić to tylko od razu.')

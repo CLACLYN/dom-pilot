@@ -18,10 +18,21 @@ function display(title,label,detail){
  mic.classList.toggle('live',label==='Puść')
  cancelButton.hidden=label!=='Mów';cancelButton.textContent='Napisz'
 }
+const Listener=window.SpeechRecognition||window.webkitSpeechRecognition
+// Czy działa „przytrzymaj, powiedz, puść”. Na jednym ekranie w Scriptable sprawdza to pierwsza próba.
+let voice=!!Listener
+try{if(localStorage.getItem('dompilot-voice')==='0')voice=false}catch{}
+function hold(){return bridged?voice:!standalone}
 function clear(){clearTimeout(timer);already=null;question=null;action=null;held=false;input.hidden=true;paper.hidden=true;paper.replaceChildren();cancelButton.hidden=true;main.classList.remove('act')}
 function reset(detail=HINT,title=IDLE){clear();display(title,'Mów',detail)}
 function tell(text,heard=''){reset(heard?'Usłyszałem: „'+heard.slice(0,80)+'”':IDLE+'.',text);speak(text)}
-function askFor(q){clear();question=q;display(q.text,'Mów',standalone?'Dotknij „Mów” i odpowiedz.':'Przytrzymaj i odpowiedz.');speak(q.text);timer=setTimeout(()=>reset(),120000)}
+function askFor(q){
+ clear();question=q
+ // Zgadnięte polecenie wystarczy potwierdzić jednym dużym przyciskiem.
+ if(q.then){ready('Tak',q.text,'Dotknij „Tak”, jeśli o to chodzi.',()=>perform(q.then));cancelButton.textContent='Nie'}
+ else display(q.text,'Mów',hold()?'Przytrzymaj i odpowiedz.':'Dotknij „Mów” i odpowiedz.')
+ speak(q.text);timer=setTimeout(()=>reset(),120000)
+}
 function ready(label,title,detail,run){action=run;main.classList.add('act');display(title,label,detail);cancelButton.hidden=false;cancelButton.textContent='Anuluj'}
 function typeInstead(why='Mikrofon nie działa.'){
  const q=question;clear();question=q;input.hidden=false;input.value=''
@@ -38,7 +49,12 @@ function native(){reset();location.href=domLink('listen')}
 // Dyktowanie iPhone'a nad tym samym ekranem. Pytanie zostaje, bo odpowiedź wraca tutaj.
 function listenHere(){const q=question;clear();question=q;display(q?q.text:'Słucham…','Słucham','Powiedz, czego chcesz, i dotknij „Done” albo „Gotowe”.');cancelButton.hidden=false;post({type:'listen'})}
 // Gdy mikrofon strony zawodzi, a Scriptable jest gotowy, proponujemy dyktowanie iPhone'a.
-function noVoice(why){
+function noVoice(why,broken=false){
+ if(bridged){
+  // Dalej słucha dyktowanie iPhone'a, na tym samym ekranie.
+  if(broken){voice=false;IDLE='Dotknij i mów';try{localStorage.setItem('dompilot-voice','0')}catch{}}
+  return listenHere()
+ }
  if(question||!connected())return typeInstead(why)
  clear();ready('Mów','Dotknij i mów',why+' Otworzy się dyktowanie iPhone’a.',native)
 }
@@ -62,9 +78,12 @@ function submit(text){
  const p=window.domPlan(text,question)
  if(p.ask)return askFor(p.ask)
  if(p.say)return tell(p.say,text.trim())
+ perform(p)
+}
+function perform(p){
  if(p.device==='printer')return showPaper(p)
  if(p.device==='clock'){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});return tell('Jest godzina '+t)}
- if(!connected())return connectFirst(()=>submit(text))
+ if(!connected())return connectFirst(()=>perform(p))
  const title=p.action==='ch'?'Kanał '+p.value:p.action==='vol'?'Głośność '+p.value:NAMES[p.action]
  if(bridged){
   clear();display(title,'Czekaj','Chwileczkę…')
@@ -91,13 +110,13 @@ function drop(){held=false;if(rec){const r=rec;rec=null;r.abort()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!bridged){const busy=rec||action||question;drop();if(busy&&paper.hidden&&input.hidden)reset()}})
 function start(){
  if(rec||held)return
- if(standalone||bridged)return tap()
+ if(!hold())return tap()
  if(window.speechSynthesis)speechSynthesis.cancel()
- const R=window.SpeechRecognition||window.webkitSpeechRecognition
+ const R=Listener,since=Date.now()
  if(!R)return noVoice('Ta przeglądarka nie słucha mowy.')
  const q=question;clear();question=q;held=true
  try{
-  const r=rec=new R();let final='',heard='',started=false,finished=false
+  const r=rec=new R();let final='',heard='',started=false,finished=false,short=false
   r.lang='pl-PL';r.interimResults=true;r.continuous=true
   display('Słucham…','Puść','Puść przycisk, gdy skończysz mówić.')
   r.onstart=()=>{started=true;if(r===rec&&!held)r.stop()}
@@ -106,26 +125,26 @@ function start(){
    if(rec!==r)return
    if(e.error==='no-speech'){finished=true;return finish()}
    rec=null;held=false
-   noVoice(e.error==='network'?'Brak internetu.':/not-allowed/.test(e.error)?'Mikrofon jest zablokowany.':'Mikrofon nie działa.')
+   noVoice(e.error==='network'?'Brak internetu.':/not-allowed/.test(e.error)?'Mikrofon jest zablokowany.':'Mikrofon nie działa.',e.error!=='network')
   }
   // Nieostateczny tekst może być urwany, więc nie wykonujemy go.
-  const finish=()=>{if(r!==rec||held||!finished)return;rec=null;clearTimeout(timer);if(final)submit(final);else{const why=heard?'Nie dosłyszałem. Powiedz jeszcze raz.':'Nie słyszę. Spróbuj jeszcze raz.';if(++misses>1)return noVoice('Nie słyszę.');if(question){askFor(question);msg.textContent=why}else tell(why)}}
+  const finish=()=>{if(r!==rec||held||!finished)return;rec=null;clearTimeout(timer);if(final)submit(final);else if(short&&!heard){if(question)askFor(question);else reset();msg.textContent='Trzymaj przycisk cały czas, gdy mówisz.'}else{const why=heard?'Nie dosłyszałem. Powiedz jeszcze raz.':'Nie słyszę. Spróbuj jeszcze raz.';if(++misses>1)return noVoice('Nie słyszę.');if(question){askFor(question);msg.textContent=why}else tell(why)}}
   r.onend=()=>{finished=true;finish()}
   r.release=()=>{
-   clearTimeout(timer)
+   clearTimeout(timer);short=Date.now()-since<500
    if(finished)return finish()
-   timer=setTimeout(()=>{if(rec===r){drop();noVoice('Mikrofon nie odpowiada.')}},6000)
+   timer=setTimeout(()=>{if(rec===r){drop();noVoice('Mikrofon nie odpowiada.',true)}},bridged?3000:6000)
    if(started)r.stop()
   }
   r.start();timer=setTimeout(()=>{if(rec===r)release()},30000)
- }catch{rec=null;held=false;noVoice('Mikrofon nie działa.')}
+ }catch{rec=null;held=false;noVoice('Mikrofon nie działa.',true)}
 }
 function release(){
  if(!held||!rec)return
  held=false;display('Chwileczkę…','Czekaj','Rozpoznaję polecenie.');rec.release()
 }
 // Gotową czynność uruchamia dopiero pełne dotknięcie, bo iOS wymaga go przy wydruku.
-mic.onpointerdown=e=>{if(e.isPrimary&&e.button===0){pressed=!!action||standalone||bridged;if(!pressed){mic.setPointerCapture(e.pointerId);start()}}}
+mic.onpointerdown=e=>{if(e.isPrimary&&e.button===0){pressed=!!action||!hold();if(!pressed){mic.setPointerCapture(e.pointerId);start()}}}
 mic.onpointerup=e=>{if(e.isPrimary)release()}
 mic.onpointercancel=()=>{if(held||rec){drop();reset()}}
 mic.oncontextmenu=e=>e.preventDefault()
@@ -153,7 +172,7 @@ const queue=[]
 function post(m){queue.push(JSON.stringify(m));if(waiting)answer()}
 function answer(){clearTimeout(poll);const done=waiting;waiting=null;done(queue.shift()||'')}
 window.domBridge={
- start(){if(!bridged){bridged=true;IDLE='Dotknij i mów';reset()}return true},
+ start(){if(!bridged){bridged=true;IDLE=hold()?'Przytrzymaj i mów':'Dotknij i mów';reset()}return true},
  next(done){this.start();waiting=done;if(queue.length)answer();else poll=setTimeout(answer,250)},
  tap(){tap()},
  heard(text){if(!text)return typeInstead('Nic nie usłyszałem.');submit(text)},
